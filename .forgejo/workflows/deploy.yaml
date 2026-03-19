@@ -1,0 +1,33 @@
+name: Cyber Parcel Deploy
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/catthehacker/ubuntu:act-22.04
+    steps:
+      - uses: https://github.com/actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: https://github.com/actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      #          cache: 'gradle'
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build with Gradle
+        run: ./gradlew bootJar
+
+      - name: Login to Forgejo Registry
+        run: echo "${{secrets.REGISTRY_TOKEN}}" | docker login forgejo.cyber-parcel.de -u ${{ github.actor }} --password-stdin
+
+      - name: Build and Push Image
+        run: |
+          docker build -t forgejo.cyber-parcel.de/${{ github.repository }}:latest .
+          docker push forgejo.cyber-parcel.de/${{ github.repository }}:latest
