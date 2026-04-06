@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    container_name: apaches_test_db
+    environment:
+      POSTGRES_DB: apaches_test
+      POSTGRES_USER: apaches
+      POSTGRES_PASSWORD: apaches
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_test:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  adminer:
+    image: adminer:latest
+    container_name: apaches_adminer
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+volumes:
+  pgdata_test:
+    driver: local
