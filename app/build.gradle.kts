@@ -21,6 +21,8 @@ repositories {
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -31,6 +33,7 @@ java {
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
+
 
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
