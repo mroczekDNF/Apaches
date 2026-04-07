@@ -12,7 +12,8 @@ CREATE TYPE "order_status" AS ENUM (
   'to_be_delivered',
   'to_be_picked_up',
   'to_be_returned',
-  'picked_up'
+  'picked_up',
+  'returned'
 );
 
 CREATE TABLE "apaches" (
@@ -33,8 +34,8 @@ CREATE TABLE "locations" (
 CREATE TABLE "working_days" (
   "apache_id" varchar(6) NOT NULL,
   "weekday" weekday NOT NULL,
-  "open_time" timetz NOT NULL,
-  "close_time" timetz NOT NULL,
+  "opening_time" timetz NOT NULL,
+  "closing_time" timetz NOT NULL,
   PRIMARY KEY ("apache_id", "weekday")
 );
 

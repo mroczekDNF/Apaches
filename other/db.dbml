@@ -29,8 +29,8 @@ enum weekday {
 Table working_days {
   apache_id varchar(6) [not null, ref: > apaches.id]
   weekday weekday [not null]
-  open_time timetz [not null]
-  close_time timetz [not null]
+  opening_time timetz [not null]
+  closing_time timetz [not null]
 
   indexes {
     (apache_id, weekday) [pk]
@@ -57,6 +57,7 @@ enum order_status {
   to_be_picked_up // after the package has been delivered
   to_be_returned // after the deadline has passed
   picked_up
+  returned
 }
 
 Table orders {
