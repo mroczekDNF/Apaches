@@ -45,8 +45,7 @@ CREATE TABLE "lockers" (
   "height" float NOT NULL,
   "depth" float NOT NULL,
   "is_accessible" bool NOT NULL,
-  "occupied" bool NOT NULL,
-  "order_id" varchar,
+  "package_id" varchar,
   PRIMARY KEY ("apache_id", "index")
 );
 
@@ -56,10 +55,17 @@ CREATE TABLE "orders" (
   "pickup_deadline" timetz
 );
 
+CREATE TABLE "packages" (
+  "id" varchar PRIMARY KEY,
+  "order_id" varchar NOT NULL
+);
+
 ALTER TABLE "apaches" ADD FOREIGN KEY ("location_id") REFERENCES "locations" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "working_days" ADD FOREIGN KEY ("apache_id") REFERENCES "apaches" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "lockers" ADD FOREIGN KEY ("apache_id") REFERENCES "apaches" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "lockers" ADD FOREIGN KEY ("order_id") REFERENCES "orders" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "lockers" ADD FOREIGN KEY ("package_id") REFERENCES "packages" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "packages" ADD FOREIGN KEY ("order_id") REFERENCES "orders" ("id") DEFERRABLE INITIALLY IMMEDIATE;
