@@ -18,17 +18,9 @@ CREATE TYPE "order_status" AS ENUM (
 
 CREATE TABLE "apaches" (
   "id" varchar(6) PRIMARY KEY,
-  "location_id" int NOT NULL,
+  "location" "String" NOT NULL,
   "is_accessible" bool NOT NULL,
   "is_round_the_clock" bool NOT NULL
-);
-
-CREATE TABLE "locations" (
-  "id" int PRIMARY KEY,
-  "country" varchar NOT NULL,
-  "city" varchar NOT NULL,
-  "street" varchar NOT NULL,
-  "building" varchar NOT NULL
 );
 
 CREATE TABLE "working_days" (
@@ -60,8 +52,6 @@ CREATE TABLE "packages" (
   "id" varchar PRIMARY KEY,
   "order_id" varchar NOT NULL
 );
-
-ALTER TABLE "apaches" ADD FOREIGN KEY ("location_id") REFERENCES "locations" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "working_days" ADD FOREIGN KEY ("apache_id") REFERENCES "apaches" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
