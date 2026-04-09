@@ -22,24 +22,24 @@ public class AdminController {
     @PostMapping("/v1/apaches/register")
     public ResponseEntity<?> registerApache(@RequestBody ApacheDto apacheDto) {
         try {
-            logger.info("Registering new Apache with ID: {}", apacheDto.getId());
+            logger.info("Registering new Apache: {}", apacheDto);
             
             // Check if Apache already exists
-            if (apacheRepository.existsById(apacheDto.getId())) {
-                logger.warn("Apache with ID {} already exists", apacheDto.getId());
+            if (apacheRepository.existsById(apacheDto.id())) {
+                logger.warn("Apache with ID {} already exists", apacheDto.id());
                 return ResponseEntity
                     .status(HttpStatus.CONFLICT)
-                    .body(new ErrorResponse("Apache with ID " + apacheDto.getId() + " already exists"));
+                    .body(new ErrorResponse("Apache with ID " + apacheDto.id() + " already exists"));
             }
             
             // Validate input
-            if (apacheDto.getId() == null || apacheDto.getId().trim().isEmpty()) {
+            if (apacheDto.id() == null || apacheDto.id().trim().isEmpty()) {
                 return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .body(new ErrorResponse("Apache ID is required"));
             }
             
-            if (apacheDto.getLocation() == null || apacheDto.getLocation().trim().isEmpty()) {
+            if (apacheDto.location() == null || apacheDto.location().trim().isEmpty()) {
                 return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .body(new ErrorResponse("Location is required"));
@@ -47,7 +47,7 @@ public class AdminController {
             
             // Validate working hours if not 24/7
             if (!apacheDto.isRoundTheClock() &&
-                (apacheDto.getWorkingHours() == null || apacheDto.getWorkingHours().isEmpty())) {
+                (apacheDto.workingHours() == null || apacheDto.workingHours().isEmpty())) {
                 return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .body(new ErrorResponse("Working hours are required for non-24/7 apaches"));

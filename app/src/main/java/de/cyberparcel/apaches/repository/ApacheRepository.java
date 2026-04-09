@@ -3,12 +3,9 @@ package de.cyberparcel.apaches.repository;
 import de.cyberparcel.apaches.dto.ApacheDto;
 import de.cyberparcel.apaches.dto.WorkingHoursDto;
 import de.cyberparcel.apaches.dto.LockerDto;
-import de.cyberparcel.apaches.model.Weekdays;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Repository
 public class ApacheRepository {
@@ -34,51 +31,51 @@ public class ApacheRepository {
         
         jdbcTemplate.update(
             insertApacheSql,
-            apacheDto.getId(),
-            apacheDto.getLocation(),
+            apacheDto.id(),
+            apacheDto.location(),
             apacheDto.isAccessible(),
             apacheDto.isRoundTheClock()
         );
         
         // Insert working hours if not 24/7
-        if (!apacheDto.isRoundTheClock() && apacheDto.getWorkingHours() != null) {
+        if (!apacheDto.isRoundTheClock() && apacheDto.workingHours() != null) {
             String insertWorkingDaysSql = """
                 INSERT INTO working_days (apache_id, weekday, opening_time, closing_time)
                 VALUES (?, ?::weekday, ?, ?)
                 """;
             
-            for (WorkingHoursDto workingHours : apacheDto.getWorkingHours()) {
+            for (WorkingHoursDto workingHours : apacheDto.workingHours()) {
                 jdbcTemplate.update(
                     insertWorkingDaysSql,
-                    apacheDto.getId(),
-                    workingHours.getWeekday().name(),
-                    workingHours.getOpeningTime(),
-                    workingHours.getClosingTime()
+                    apacheDto.id(),
+                    workingHours.weekday(),
+                    workingHours.openingTime(),
+                    workingHours.closingTime()
                 );
             }
         }
         
         // Insert lockers
-        if (apacheDto.getLockers() != null && !apacheDto.getLockers().isEmpty()) {
+        if (apacheDto.lockers() != null && !apacheDto.lockers().isEmpty()) {
             String insertLockersSql = """
                 INSERT INTO lockers (apache_id, index, width, height, depth, is_accessible, package_id)
                 VALUES (?, ?, ?, ?, ?, ?, NULL)
                 """;
             
-            for (LockerDto locker : apacheDto.getLockers()) {
+            for (LockerDto locker : apacheDto.lockers()) {
                 jdbcTemplate.update(
                     insertLockersSql,
-                    apacheDto.getId(),
-                    locker.getIndex(),
-                    locker.getWidth(),
-                    locker.getHeight(),
-                    locker.getDepth(),
+                    apacheDto.id(),
+                    locker.index(),
+                    locker.dimensions().width(),
+                    locker.dimensions().height(),
+                    locker.dimensions().depth(),
                     locker.isAccessible()
                 );
             }
         }
         
-        return apacheDto.getId();
+        return apacheDto.id();
     }
     
     /**

@@ -18,7 +18,7 @@ CREATE TYPE "order_status" AS ENUM (
 
 CREATE TABLE "apaches" (
   "id" varchar(6) PRIMARY KEY,
-  "location" "String" NOT NULL,
+  "location" VARCHAR NOT NULL,
   "is_accessible" bool NOT NULL,
   "is_round_the_clock" bool NOT NULL
 );

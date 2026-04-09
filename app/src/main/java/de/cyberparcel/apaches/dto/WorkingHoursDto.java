@@ -1,9 +1,11 @@
 package de.cyberparcel.apaches.dto;
 
-enum Weekday {
-    MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
-}
+import de.cyberparcel.apaches.model.Weekday;   
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record WorkingHoursDto(
     Weekday weekday, 
     String openingTime, 
