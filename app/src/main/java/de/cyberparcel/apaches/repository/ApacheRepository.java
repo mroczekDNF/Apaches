@@ -3,6 +3,9 @@ package de.cyberparcel.apaches.repository;
 import de.cyberparcel.apaches.dto.ApacheDto;
 import de.cyberparcel.apaches.dto.WorkingHoursDto;
 import de.cyberparcel.apaches.dto.LockerDto;
+
+import java.util.List;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -88,4 +91,28 @@ public class ApacheRepository {
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, apacheId);
         return count != null && count > 0;
     }
+
+    /**
+     * Retrieve a list of all registered Apaches
+     * @return List of ApacheDto representing all Apaches
+     */
+    public List<ApacheDto> listAllApaches() {
+        String sql = "SELECT * FROM apaches";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            // Map ResultSet to ApacheDto
+            String id = rs.getString("id");
+            String location = rs.getString("location");
+            boolean isAccessible = rs.getBoolean("is_accessible");
+            boolean isRoundTheClock = rs.getBoolean("is_round_the_clock");
+            
+            // TODO: Fetch working hours and lockers for this Apache
+            // List<WorkingHoursDto> workingHours = fetchWorkingHoursForApache(id);
+            // List<LockerDto> lockers = fetchLockersForApache(id);
+            List<WorkingHoursDto> workingHours = null;
+            List<LockerDto> lockers = null;
+            
+            return new ApacheDto(id, location, isAccessible, isRoundTheClock, workingHours, lockers);
+        });
+    }
+
 }

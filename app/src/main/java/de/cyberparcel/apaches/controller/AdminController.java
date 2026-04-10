@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+ 
 @RestController
 public class AdminController {
     Logger logger = LoggerFactory.getLogger(AdminController.class);
@@ -75,8 +75,18 @@ public class AdminController {
     }
 
     @GetMapping("/v1/apaches/list")
-    public String listRegisteredApaches() {
-        return "Not yet";
+    public ResponseEntity<?> listRegisteredApaches() {
+        try {
+            logger.info("Listing all registered Apaches");
+            return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(apacheRepository.listAllApaches());
+        } catch (Exception e) {
+            logger.error("Error listing Apaches: {}", e.getMessage(), e);
+            return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorResponse("Failed to list Apaches: " + e.getMessage()));
+        }
     }
 
     @GetMapping("/v1/apaches/{id}/info")
