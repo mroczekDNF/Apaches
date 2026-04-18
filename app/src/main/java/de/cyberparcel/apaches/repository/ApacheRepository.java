@@ -96,6 +96,7 @@ public class ApacheRepository {
      * Retrieve a list of all registered Apaches
      * @return List of ApacheDto representing all Apaches
      */
+    //AS: czy na pewno Dto jest tym, co repozytorium powinno zwracać? Czy nei powinien to być model?
     public List<ApacheDto> listAllApaches() {
         String sql = "SELECT * FROM apaches";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {

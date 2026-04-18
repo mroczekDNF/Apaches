@@ -1,3 +1,5 @@
+--//AS: dlaczego istnieje katalog app/bin? wydaje się byc w całości niepotrzebny
+
 DROP TYPE IF EXISTS "weekday" CASCADE;
 CREATE TYPE "weekday" AS ENUM (
   'Monday',

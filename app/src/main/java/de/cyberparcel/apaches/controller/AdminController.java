@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class AdminController {
     Logger logger = LoggerFactory.getLogger(AdminController.class);
-    
+
+    //AS: there is no service layer in this implementation.
+    //For now it's fine, but the controller already has a lot of logic.
+    //Introduce the service soon.
     private final ApacheRepository apacheRepository;
     
     public AdminController(ApacheRepository apacheRepository) {
@@ -25,6 +28,8 @@ public class AdminController {
             logger.info("Registering new Apache: {}", apacheDto);
             
             // Check if Apache already exists
+            //AS: wymuszenie ID na na kliencie nie jest dobrą praktyką - to powinno być zadanie systemu, aby nadać odpowiednie ID (np autincrement).
+            //Do tworzenia należy użyć raczej klkasy typu "ApacheCreateRequest", która nie będzie zawierała ID.
             if (apacheRepository.existsById(apacheDto.id())) {
                 logger.warn("Apache with ID {} already exists", apacheDto.id());
                 return ResponseEntity
