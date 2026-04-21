@@ -6,12 +6,11 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public record ApacheDto(
-    String id, 
-    String location, 
-    boolean isAccessible, 
-    boolean isRoundTheClock, 
+public record ApacheRequest(
+    String id,
+    String location,
+    boolean isAccessible,
+    boolean isRoundTheClock,
     List<WorkingHoursDto> workingHours,
     List<LockerDto> lockers
-) {
-} 
+) {}

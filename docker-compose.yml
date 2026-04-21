@@ -7,4 +7,4 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=default
       - SERVER_PORT=8080
-    restart: unless-stopped
+    restart: unless-stopped 
