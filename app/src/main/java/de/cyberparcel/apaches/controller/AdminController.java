@@ -1,7 +1,8 @@
 package de.cyberparcel.apaches.controller;
 
-import de.cyberparcel.apaches.dto.ApacheRequest;
-import de.cyberparcel.apaches.dto.ApacheResponse;
+import de.cyberparcel.apaches.dto.ApacheRegistrationRequest;
+import de.cyberparcel.apaches.dto.ApacheRegistrationResponse;
+import de.cyberparcel.apaches.entity.WorkingHoursModel;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.service.ApacheService;
 import org.slf4j.Logger;
@@ -28,7 +29,7 @@ public class AdminController {
     }
 
     @PostMapping("/v1/apaches")
-    public ResponseEntity<ApacheResponse> registerApache(@RequestBody ApacheRequest request) {
+    public ResponseEntity<ApacheRegistrationResponse> registerApache(@RequestBody ApacheRegistrationRequest request) {
         logger.info("Received request to register Apache: {}", request);
         
         //AS: wymuszenie ID na na kliencie nie jest dobrą praktyką - to powinno być zadanie systemu, aby nadać odpowiednie ID (np autincrement).
@@ -46,12 +47,12 @@ public class AdminController {
             throw new BadRequestException("Location is required");
         }
         
-        if (!request.isRoundTheClock() &&
+        if (request.workingHoursModel() == WorkingHoursModel.WORKING_DAYS &&
             (request.workingHours() == null || request.workingHours().isEmpty())) {
             throw new BadRequestException("Working hours are required for non-24/7 apaches");
         }
         
-        ApacheResponse response = apacheService.registerApache(request);
+        ApacheRegistrationResponse response = apacheService.registerApache(request);
         
         logger.info("Successfully registered Apache with ID: {}", response.id());
         return ResponseEntity
@@ -65,10 +66,10 @@ public class AdminController {
     }
 
     @GetMapping("/v1/apaches")
-    public ResponseEntity<List<ApacheResponse>> listRegisteredApaches() {
+    public ResponseEntity<List<ApacheRegistrationResponse>> listRegisteredApaches() {
         logger.info("Received request to list all registered Apaches");
         
-        List<ApacheResponse> apaches = apacheService.listAllApaches();
+        List<ApacheRegistrationResponse> apaches = apacheService.listAllApaches();
         
         return ResponseEntity
             .status(HttpStatus.OK)

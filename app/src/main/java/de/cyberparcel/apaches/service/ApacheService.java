@@ -1,10 +1,10 @@
 package de.cyberparcel.apaches.service;
 
-import de.cyberparcel.apaches.dto.ApacheRequest;
-import de.cyberparcel.apaches.dto.ApacheResponse;
+import de.cyberparcel.apaches.dto.ApacheRegistrationRequest;
+import de.cyberparcel.apaches.dto.ApacheRegistrationResponse;
+import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.exceptions.ConflictException;
-import de.cyberparcel.apaches.model.Apache;
 import de.cyberparcel.apaches.repository.ApacheRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,11 +25,11 @@ public class ApacheService {
     
     /**
      * @param request the Apache data to register
-     * @return ApacheResponse with the generated Apache ID
+     * @return ApacheRegistrationResponse with the generated Apache ID
      * @throws ConflictException if Apache with the same ID already exists
      */
 
-    public ApacheResponse registerApache(ApacheRequest request) {
+    public ApacheRegistrationResponse registerApache(ApacheRegistrationRequest request) {
         logger.info("Registering Apache with ID: {} and location: {}", request.id(), request.location());
         
         if (apacheRepository.existsById(request.id())) {
@@ -48,9 +48,9 @@ public class ApacheService {
     /**
      * List all registered Apaches.
      * 
-     * @return list of ApacheResponse DTOs
+     * @return list of ApacheRegistrationResponse DTOs
      */
-    public List<ApacheResponse> listAllApaches() {
+    public List<ApacheRegistrationResponse> listAllApaches() {
         logger.info("Retrieving all registered Apaches");
         
         List<Apache> apaches = apacheRepository.findAll();
@@ -61,19 +61,19 @@ public class ApacheService {
     }
     
     /**
-     * Convert ApacheRequest DTO to Apache entity.
+     * Convert ApacheRegistrationRequest DTO to Apache entity.
      *
      * @param request the request DTO containing Apache ID and data
      * @return Apache entity
      */
-    private Apache toEntity(ApacheRequest request) {
+    private Apache toEntity(ApacheRegistrationRequest request) {
         return new Apache(
             request.id(),
             request.location(),
-            request.isAccessible(),
-            request.isRoundTheClock(),
+            request.accessibility(),
+            request.workingHoursModel(),
             request.workingHours() != null ? request.workingHours().stream()
-                .map(dto -> new de.cyberparcel.apaches.model.WorkingHours(
+                .map(dto -> new de.cyberparcel.apaches.entity.WorkingHours(
                     request.id(),
                     dto.weekday(),
                     dto.openingTime(),
@@ -81,13 +81,13 @@ public class ApacheService {
                 ))
                 .collect(Collectors.toList()) : null,
             request.lockers() != null ? request.lockers().stream()
-                .map(dto -> new de.cyberparcel.apaches.model.Locker(
+                .map(dto -> new de.cyberparcel.apaches.entity.Locker(
                     request.id(),
                     dto.index(),
-                    (int) dto.dimensions().width(),
-                    (int) dto.dimensions().height(),
-                    (int) dto.dimensions().depth(),
-                    dto.isAccessible(),
+                    dto.dimensions().widthMm(),
+                    dto.dimensions().heightMm(),
+                    dto.dimensions().depthMm(),
+                    dto.accessibility(),
                     null
                 ))
                 .collect(Collectors.toList()) : null
@@ -95,12 +95,12 @@ public class ApacheService {
     }
     
     /**
-     * Convert Apache entity to ApacheResponse DTO.
+     * Convert Apache entity to ApacheRegistrationResponse DTO.
      * 
      * @param apacheId the Apache ID
-     * @return ApacheResponse DTO
+     * @return ApacheRegistrationResponse DTO
      */
-    private ApacheResponse toResponse(String apacheId) {
-        return new ApacheResponse(apacheId);
+    private ApacheRegistrationResponse toResponse(String apacheId) {
+        return new ApacheRegistrationResponse(apacheId);
     }
 }

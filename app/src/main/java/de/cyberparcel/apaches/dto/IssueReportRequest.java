@@ -1,5 +1,7 @@
 package de.cyberparcel.apaches.dto;
 
+import java.time.ZonedDateTime;
+
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
@@ -7,6 +9,6 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 public record IssueReportRequest(
     String orderId,
     String description,
-    String reportedAt
+    ZonedDateTime reportedAt
 ) {
 }
