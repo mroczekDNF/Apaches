@@ -2,13 +2,13 @@
 
 DROP TYPE IF EXISTS "weekday" CASCADE;
 CREATE TYPE "weekday" AS ENUM (
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday'
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY'
 );
 
 DROP TYPE IF EXISTS "order_status" CASCADE;
