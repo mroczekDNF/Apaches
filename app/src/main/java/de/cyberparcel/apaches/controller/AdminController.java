@@ -27,14 +27,17 @@ public class AdminController {
         this.apacheService = apacheService;
     }
 
-    @PostMapping("/v1/apaches/register")
+    @PostMapping("/v1/apaches")
     public ResponseEntity<ApacheResponse> registerApache(@RequestBody ApacheRequest request) {
         logger.info("Received request to register Apache: {}", request);
         
         //AS: wymuszenie ID na na kliencie nie jest dobrą praktyką - to powinno być zadanie systemu, aby nadać odpowiednie ID (np autincrement).
         //Do tworzenia należy użyć raczej klkasy typu "ApacheCreateRequest", która nie będzie zawierała ID.
-        //UPDATE: Now client provides ID in the request payload
-        
+        // UPDATE: Now client provides ID in the request payload
+        //
+        // UPDATE_2:
+        //      Apacze dodaje administrator, nie klient. Pomysł był taki, że ID będą w pewien sposób powiązane z lokalizacją paczkomatu (np KR-1245 - Kraków, ...).
+        //      Nie chcemy narzucać swoich reguł administratorowi - dlatego zostawimy ID w requescie.
         if (request.id() == null || request.id().trim().isEmpty()) {
             throw new BadRequestException("Apache ID is required");
         }
@@ -61,7 +64,7 @@ public class AdminController {
         return "Not yet";
     }
 
-    @GetMapping("/v1/apaches/list")
+    @GetMapping("/v1/apaches")
     public ResponseEntity<List<ApacheResponse>> listRegisteredApaches() {
         logger.info("Received request to list all registered Apaches");
         
@@ -72,7 +75,7 @@ public class AdminController {
             .body(apaches);
     }
 
-    @GetMapping("/v1/apaches/{id}/info")
+    @GetMapping("/v1/apaches/{id}")
     public String getApacheInfo(@PathVariable String id) {
         return "Not yet";
     }
