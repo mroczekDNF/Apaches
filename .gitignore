@@ -33,3 +33,4 @@ build
 
 # Ignore Kotlin plugin data
 .kotlin
+.env

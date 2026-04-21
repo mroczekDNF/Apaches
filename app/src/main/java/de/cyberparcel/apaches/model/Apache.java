@@ -1,5 +1,7 @@
 package de.cyberparcel.apaches.model;
 
+import java.util.List;
+
 //AS: Wszytkie uwagi dotyczące modelu, odnoszą sięteż do Dto.
 //Dlaczego istnieją Dto oraz model, skoro model nie jest wcale używany?
 public record Apache(
@@ -9,6 +11,8 @@ public record Apache(
     //Zwiększa to bezpieczeństwo typów, i umożliwia rozszerzenie w przyszłości,
     //np accessibility może być podzielone na "bottom" oraz "top".
     boolean isAccessible, 
-    boolean isRoundTheClock
+    boolean isRoundTheClock,
+    List<WorkingHours> workingHours,
+    List<Locker> lockers
 ) {
 }

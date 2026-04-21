@@ -1,8 +1,8 @@
 package de.cyberparcel.apaches.repository;
 
-import de.cyberparcel.apaches.dto.ApacheDto;
-import de.cyberparcel.apaches.dto.WorkingHoursDto;
-import de.cyberparcel.apaches.dto.LockerDto;
+import de.cyberparcel.apaches.model.Apache;
+import de.cyberparcel.apaches.model.WorkingHours;
+import de.cyberparcel.apaches.model.Locker;
 
 import java.util.List;
 
@@ -20,12 +20,12 @@ public class ApacheRepository {
     }
     
     /**
-     * Register a new Apache parcel locker in the system
-     * @param apacheDto Apache data including location, accessibility, and working hours
-     * @return the ID of the registered Apache
+     * Save a new Apache parcel locker in the system
+     * @param apache Apache entity including location, accessibility, and working hours
+     * @return the ID of the saved Apache
      */
     @Transactional
-    public String registerApache(ApacheDto apacheDto) {
+    public String save(Apache apache) {
         // Insert Apache
         String insertApacheSql = """
             INSERT INTO apaches (id, location, is_accessible, is_round_the_clock)
@@ -34,24 +34,24 @@ public class ApacheRepository {
         
         jdbcTemplate.update(
             insertApacheSql,
-            apacheDto.id(),
-            apacheDto.location(),
-            apacheDto.isAccessible(),
-            apacheDto.isRoundTheClock()
+            apache.id(),
+            apache.location(),
+            apache.isAccessible(),
+            apache.isRoundTheClock()
         );
         
         // Insert working hours if not 24/7
-        if (!apacheDto.isRoundTheClock() && apacheDto.workingHours() != null) {
+        if (!apache.isRoundTheClock() && apache.workingHours() != null) {
             String insertWorkingDaysSql = """
                 INSERT INTO working_days (apache_id, weekday, opening_time, closing_time)
-                VALUES (?, ?::weekday, ?, ?)
+                VALUES (?, ?::weekday, ?::timetz, ?::timetz)
                 """;
             
-            for (WorkingHoursDto workingHours : apacheDto.workingHours()) {
+            for (WorkingHours workingHours : apache.workingHours()) {
                 jdbcTemplate.update(
                     insertWorkingDaysSql,
-                    apacheDto.id(),
-                    workingHours.weekday(),
+                    apache.id(),
+                    workingHours.weekday().name(),
                     workingHours.openingTime(),
                     workingHours.closingTime()
                 );
@@ -59,26 +59,26 @@ public class ApacheRepository {
         }
         
         // Insert lockers
-        if (apacheDto.lockers() != null && !apacheDto.lockers().isEmpty()) {
+        if (apache.lockers() != null && !apache.lockers().isEmpty()) {
             String insertLockersSql = """
                 INSERT INTO lockers (apache_id, index, width, height, depth, is_accessible, package_id)
                 VALUES (?, ?, ?, ?, ?, ?, NULL)
                 """;
             
-            for (LockerDto locker : apacheDto.lockers()) {
+            for (Locker locker : apache.lockers()) {
                 jdbcTemplate.update(
                     insertLockersSql,
-                    apacheDto.id(),
+                    apache.id(),
                     locker.index(),
-                    locker.dimensions().width(),
-                    locker.dimensions().height(),
-                    locker.dimensions().depth(),
+                    locker.widthMm(),
+                    locker.heightMm(),
+                    locker.depthMm(),
                     locker.isAccessible()
                 );
             }
         }
         
-        return apacheDto.id();
+        return apache.id();
     }
     
     /**
@@ -94,25 +94,26 @@ public class ApacheRepository {
 
     /**
      * Retrieve a list of all registered Apaches
-     * @return List of ApacheDto representing all Apaches
+     * @return List of Apache entities
      */
     //AS: czy na pewno Dto jest tym, co repozytorium powinno zwracać? Czy nei powinien to być model?
-    public List<ApacheDto> listAllApaches() {
+    //UPDATE: Now returning Apache entities instead of DTOs
+    public List<Apache> findAll() {
         String sql = "SELECT * FROM apaches";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
-            // Map ResultSet to ApacheDto
+            // Map ResultSet to Apache entity
             String id = rs.getString("id");
             String location = rs.getString("location");
             boolean isAccessible = rs.getBoolean("is_accessible");
             boolean isRoundTheClock = rs.getBoolean("is_round_the_clock");
             
             // TODO: Fetch working hours and lockers for this Apache
-            // List<WorkingHoursDto> workingHours = fetchWorkingHoursForApache(id);
-            // List<LockerDto> lockers = fetchLockersForApache(id);
-            List<WorkingHoursDto> workingHours = null;
-            List<LockerDto> lockers = null;
+            // List<WorkingHours> workingHours = fetchWorkingHoursForApache(id);
+            // List<Locker> lockers = fetchLockersForApache(id);
+            List<WorkingHours> workingHours = null;
+            List<Locker> lockers = null;
             
-            return new ApacheDto(id, location, isAccessible, isRoundTheClock, workingHours, lockers);
+            return new Apache(id, location, isAccessible, isRoundTheClock, workingHours, lockers);
         });
     }
 
