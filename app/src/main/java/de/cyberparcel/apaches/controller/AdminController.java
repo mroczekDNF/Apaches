@@ -61,8 +61,13 @@ public class AdminController {
     }
 
     @DeleteMapping("/v1/apaches/{id}")
-    public String deleteApache(@PathVariable String id) {
-        return "Not yet";
+    public ResponseEntity<Void> deleteApache(@PathVariable String id) {
+        logger.info("Received request to unregister Apache with ID: {}", id);
+
+        // TODO security
+        apacheService.unregisterApache(id);
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/v1/apaches")

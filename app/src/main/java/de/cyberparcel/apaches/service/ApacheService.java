@@ -5,6 +5,7 @@ import de.cyberparcel.apaches.dto.ApacheRegistrationResponse;
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.exceptions.ConflictException;
+import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.repository.ApacheRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +44,22 @@ public class ApacheService {
         logger.info("Successfully registered Apache with ID: {}", savedId);
         
         return toResponse(savedId);
+    }
+
+    /**
+     * @param id Apache ID
+     * @throws NotFoundException if Apache with the given ID does not exist
+     */
+    public void unregisterApache(String id) {
+        logger.info("Unregistering apache with ID: {}", id);
+        
+        if (!apacheRepository.existsById(id)) {
+            logger.warn("Apache with ID {} does not exist", id);
+            throw new NotFoundException("Apache with ID " + id + " does not exist");
+        }
+
+        apacheRepository.deleteById(id);
+        logger.info("Successfully unregistered Apache with ID: {}", id);
     }
     
     /**

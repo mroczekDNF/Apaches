@@ -82,6 +82,15 @@ public class ApacheRepository {
         
         return apache.id();
     }
+
+    /**
+     * Delete Apache with the given ID
+     * @param apacheId Apache ID to delete
+     */
+    public void deleteById(String apacheId) {
+        String sql = "DELETE FROM apaches WHERE id = ?";
+        jdbcTemplate.update(sql, apacheId);
+    }
     
     /**
      * Check if Apache with given ID already exists
