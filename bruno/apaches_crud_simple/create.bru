@@ -1,0 +1,31 @@
+meta {
+  name: create
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/v1/apaches
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "id": "test1",
+      "location": "Krakow",
+      "accessibility": "NONE",
+      "working_hours_model": "ROUND_THE_CLOCK",
+      "working_hours": [],
+      "lockers": []
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
