@@ -1,9 +1,6 @@
 package de.cyberparcel.apaches.service;
 
-import de.cyberparcel.apaches.dto.ApacheRegistrationRequest;
-import de.cyberparcel.apaches.dto.ApacheRegistrationResponse;
 import de.cyberparcel.apaches.entity.Apache;
-import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.exceptions.ConflictException;
 import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.repository.ApacheRepository;
@@ -12,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ApacheService {
@@ -25,25 +21,23 @@ public class ApacheService {
     }
     
     /**
-     * @param request the Apache data to register
-     * @return ApacheRegistrationResponse with the generated Apache ID
+     * @param request the Apache to register
+     * @return ID of the registered Apache
      * @throws ConflictException if Apache with the same ID already exists
      */
 
-    public ApacheRegistrationResponse registerApache(ApacheRegistrationRequest request) {
-        logger.info("Registering Apache with ID: {} and location: {}", request.id(), request.location());
+    public String registerApache(Apache apache) {
+        logger.info("Registering Apache with ID: {} and location: {}", apache.id(), apache.location());
         
-        if (apacheRepository.existsById(request.id())) {
-            logger.warn("Apache with ID {} already exists", request.id());
-            throw new ConflictException("Apache with ID " + request.id() + " already exists");
+        if (apacheRepository.existsById(apache.id())) {
+            logger.warn("Apache with ID {} already exists", apache.id());
+            throw new ConflictException("Apache with ID " + apache.id() + " already exists");
         }
-        
-        Apache apache = toEntity(request);
         
         String savedId = apacheRepository.save(apache);
         logger.info("Successfully registered Apache with ID: {}", savedId);
         
-        return toResponse(savedId);
+        return savedId;
     }
 
     /**
@@ -67,57 +61,26 @@ public class ApacheService {
      * 
      * @return list of ApacheRegistrationResponse DTOs
      */
-    public List<ApacheRegistrationResponse> listAllApaches() {
+    public List<Apache> listAllApaches() {
         logger.info("Retrieving all registered Apaches");
         
-        List<Apache> apaches = apacheRepository.findAll();
-        
-        return apaches.stream()
-            .map(apache -> toResponse(apache.id()))
-            .collect(Collectors.toList());
+        return apacheRepository.findAll();
     }
-    
+
     /**
-     * Convert ApacheRegistrationRequest DTO to Apache entity.
-     *
-     * @param request the request DTO containing Apache ID and data
-     * @return Apache entity
+     * Fetch Apache by its ID
+     * @param apacheID Apache ID
+     * @return Apache representing the requested apache
+     * @throws NotFoundException if the Apache with the given ID does not exist
      */
-    private Apache toEntity(ApacheRegistrationRequest request) {
-        return new Apache(
-            request.id(),
-            request.location(),
-            request.accessibility(),
-            request.workingHoursModel(),
-            request.workingHours() != null ? request.workingHours().stream()
-                .map(dto -> new de.cyberparcel.apaches.entity.WorkingHours(
-                    request.id(),
-                    dto.weekday(),
-                    dto.openingTime(),
-                    dto.closingTime()
-                ))
-                .collect(Collectors.toList()) : null,
-            request.lockers() != null ? request.lockers().stream()
-                .map(dto -> new de.cyberparcel.apaches.entity.Locker(
-                    request.id(),
-                    dto.index(),
-                    dto.dimensions().widthMm(),
-                    dto.dimensions().heightMm(),
-                    dto.dimensions().depthMm(),
-                    dto.accessibility(),
-                    null
-                ))
-                .collect(Collectors.toList()) : null
-        );
-    }
-    
-    /**
-     * Convert Apache entity to ApacheRegistrationResponse DTO.
-     * 
-     * @param apacheId the Apache ID
-     * @return ApacheRegistrationResponse DTO
-     */
-    private ApacheRegistrationResponse toResponse(String apacheId) {
-        return new ApacheRegistrationResponse(apacheId);
+    public Apache findById(String apacheId) {
+        logger.info("Retreiving apache by ID: {}", apacheId);
+
+        if (!apacheRepository.existsById(apacheId)) {
+            logger.warn("Apache with ID {} does not exist", apacheId);
+            throw new NotFoundException("Apache with ID " + apacheId + " does not exist");
+        }
+
+        return apacheRepository.findById(apacheId);
     }
 }

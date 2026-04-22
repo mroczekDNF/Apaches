@@ -2,8 +2,11 @@ package de.cyberparcel.apaches.controller;
 
 import de.cyberparcel.apaches.dto.ApacheRegistrationRequest;
 import de.cyberparcel.apaches.dto.ApacheRegistrationResponse;
+import de.cyberparcel.apaches.dto.ApacheResponse;
+import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.WorkingHoursModel;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
+import de.cyberparcel.apaches.mapper.ApacheMapper;
 import de.cyberparcel.apaches.service.ApacheService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 public class AdminController {
@@ -23,9 +27,11 @@ public class AdminController {
     //Introduce the service soon.
     //UPDATE: Service layer has been introduced - ApacheService now handles business logic
     private final ApacheService apacheService;
+    private final ApacheMapper apacheMapper;
     
-    public AdminController(ApacheService apacheService) {
+    public AdminController(ApacheService apacheService, ApacheMapper apacheMapper) {
         this.apacheService = apacheService;
+        this.apacheMapper = apacheMapper;
     }
 
     @PostMapping("/v1/apaches")
@@ -52,12 +58,12 @@ public class AdminController {
             throw new BadRequestException("Working hours are required for non-24/7 apaches");
         }
         
-        ApacheRegistrationResponse response = apacheService.registerApache(request);
+        String registeredId = apacheService.registerApache(apacheMapper.toEntity(request));
         
-        logger.info("Successfully registered Apache with ID: {}", response.id());
+        logger.info("Successfully registered Apache with ID: {}", registeredId);
         return ResponseEntity
             .status(HttpStatus.CREATED)
-            .body(response);
+            .body(new ApacheRegistrationResponse(registeredId));
     }
 
     @DeleteMapping("/v1/apaches/{id}")
@@ -71,19 +77,26 @@ public class AdminController {
     }
 
     @GetMapping("/v1/apaches")
-    public ResponseEntity<List<ApacheRegistrationResponse>> listRegisteredApaches() {
+    public ResponseEntity<List<ApacheResponse>> listRegisteredApaches() {
         logger.info("Received request to list all registered Apaches");
-        
-        List<ApacheRegistrationResponse> apaches = apacheService.listAllApaches();
-        
+
+        List<Apache> apaches = apacheService.listAllApaches();
+
         return ResponseEntity
-            .status(HttpStatus.OK)
-            .body(apaches);
+                .ok(apaches.stream()
+                        .map((a) -> apacheMapper.toTinyApacheResponse(a))
+                        .collect(Collectors.toList()));
     }
 
     @GetMapping("/v1/apaches/{id}")
-    public String getApacheInfo(@PathVariable String id) {
-        return "Not yet";
+    public ResponseEntity<ApacheResponse> getApacheInfo(@PathVariable String id) {
+        logger.info("Received request to view Apache with ID: {}", id);
+
+        Apache apache = apacheService.findById(id);
+
+        return ResponseEntity
+                .ok(apacheMapper.toFullApacheResponse(apache));
+
     }
 
     @GetMapping("/v1/apaches/reports")

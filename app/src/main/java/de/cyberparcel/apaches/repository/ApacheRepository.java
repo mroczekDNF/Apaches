@@ -1,8 +1,11 @@
 package de.cyberparcel.apaches.repository;
 
+import java.sql.ResultSet;
 import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -103,6 +106,23 @@ public class ApacheRepository {
         return count != null && count > 0;
     }
 
+    @NonNull
+    private final RowMapper<Apache> apacheRowMapper = (rs, rowNum) -> {
+        // Map ResultSet to Apache entity
+        String id = rs.getString("id");
+        String location = rs.getString("location");
+        Accessibility accessibility = Accessibility.valueOf(rs.getString("accessibility"));
+        WorkingHoursModel workingHoursModel = WorkingHoursModel.valueOf(rs.getString("working_hours_model"));
+        
+        // TODO: Fetch working hours and lockers for this Apache
+        // List<WorkingHours> workingHours = fetchWorkingHoursForApache(id);
+        // List<Locker> lockers = fetchLockersForApache(id);
+        List<WorkingHours> workingHours = null;
+        List<Locker> lockers = null;
+        
+        return new Apache(id, location, accessibility, workingHoursModel, workingHours, lockers);
+    };
+
     /**
      * Retrieve a list of all registered Apaches
      * @return List of Apache entities
@@ -111,21 +131,16 @@ public class ApacheRepository {
     //UPDATE: Now returning Apache entities instead of DTOs
     public List<Apache> findAll() {
         String sql = "SELECT * FROM apaches";
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
-            // Map ResultSet to Apache entity
-            String id = rs.getString("id");
-            String location = rs.getString("location");
-            Accessibility accessibility = Accessibility.valueOf(rs.getString("accessibility"));
-            WorkingHoursModel workingHoursModel = WorkingHoursModel.valueOf(rs.getString("working_hours_model"));
-            
-            // TODO: Fetch working hours and lockers for this Apache
-            // List<WorkingHours> workingHours = fetchWorkingHoursForApache(id);
-            // List<Locker> lockers = fetchLockersForApache(id);
-            List<WorkingHours> workingHours = null;
-            List<Locker> lockers = null;
-            
-            return new Apache(id, location, accessibility, workingHoursModel, workingHours, lockers);
-        });
+        return jdbcTemplate.query(sql, apacheRowMapper);
+    }
+
+    /**
+     * Retreive an Apache by its ID
+     * @return The Apache
+     */
+    public Apache findById(String apacheId)  {
+        String sql = "SELECT * FROM apaches WHERE id = ?";
+        return jdbcTemplate.queryForObject(sql, apacheRowMapper, apacheId);
     }
 
 }
