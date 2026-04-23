@@ -407,7 +407,7 @@ components:
       type: object
       required:
         [
-          id,
+          apache_id,
           location,
           accessibility,
           working_hours_model,
