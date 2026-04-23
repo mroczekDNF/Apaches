@@ -1,13 +1,33 @@
 name: Cyber Parcel Deploy
+
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - .forgejo/workflows/bespidys-sync.yaml
 
 jobs:
-  build-and-push:
+  build-test-deploy:
     runs-on: ubuntu-latest
+
     container:
       image: ghcr.io/catthehacker/ubuntu:act-22.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: testdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
       - uses: https://github.com/actions/checkout@v4
 
@@ -16,43 +36,81 @@ jobs:
         with:
           java-version: '25'
           distribution: 'temurin'
-      #          cache: 'gradle'
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
-      - name: Build with Gradle
-        run: ./gradlew bootJar
-
-      - name: Set up Docker Buildx
-        uses: https://github.com/docker/setup-buildx-action@v3
-
-      - name: Login to Forgejo Registry
-        run: echo "${{secrets.REGISTRY_TOKEN}}" | docker login forgejo.cyber-parcel.de -u ${{ github.actor }} --password-stdin
-
-      - name: Build and Push Image
-        uses: https://github.com/docker/build-push-action@v5
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: forgejo.cyber-parcel.de/${{ github.repository }}:latest
-
-  api-tests:
-    runs-on: ubuntu-latest
-    needs: build-and-push
-
-    steps:
-      - uses: https://github.com/actions/checkout@v4
 
       - name: Set up Node.js
         uses: https://github.com/actions/setup-node@v4
         with:
           node-version: 20
 
+      - name: Install PostgreSQL client (for pg_isready)
+        run: |
+          apt-get update
+          apt-get install -y postgresql-client
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
       - name: Install Bruno CLI
         run: npm install -g @usebruno/cli
 
-      - name: Run API tests (dev or deployed)
+      - name: Wait for PostgreSQL
         run: |
-          bru run bruno/apaches --env prod
+          timeout 60s bash -c 'until pg_isready -h postgres -p 5432 -U postgres; do
+            echo "Waiting for PostgreSQL...";
+            sleep 2;
+          done'
+
+      - name: Warm up Gradle and Compile
+        run: ./gradlew classes --no-daemon
+
+      - name: Start backend locally
+        run: |
+          ./gradlew bootRun --no-daemon \
+            --args='--spring.profiles.active=test' \
+            > app_logs.txt 2>&1 &
+
+      - name: Wait for backend readiness
+        run: |
+          timeout 60s bash -c 'until curl -s http://localhost:8080/actuator/health | grep "UP"; do
+            echo "Waiting for app...";
+            if [ -f app_logs.txt ]; then cat app_logs.txt; fi;
+            sleep 5;
+          done'
+
+      - name: Run Bruno tests
+        run: |
+          cd bruno
+          bru run --env test --bail
+
+      - name: Debug App Logs on Failure
+        if: failure()
+        run: |
+          echo "--- FULL APP LOGS ---"
+          cat app_logs.txt || echo "Log file not found."
+
+      - name: Kill local backend
+        if: always()
+        run: pkill -f 'java' || true
+
+      - name: Build Production JAR
+        run: ./gradlew bootJar --no-daemon
+
+      - name: Login to Forgejo Registry
+        run: echo "${{secrets.REGISTRY_TOKEN}}" | docker login forgejo.cyber-parcel.de -u ${{ github.actor }} --password-stdin
+
+      - name: Build and Push Image
+        run: |
+          docker build -t forgejo.cyber-parcel.de/${{ github.repository }}:latest .
+          docker push forgejo.cyber-parcel.de/${{ github.repository }}:latest
+
+      - name: Deploy via SSH
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.BESPIDYS_KEY }}
+          SSH_HOST: ${{ vars.BESPIDYS_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_rsa deployer@$SSH_HOST "bash /usr/local/bin/bespidys-deployer.sh cp-team4"

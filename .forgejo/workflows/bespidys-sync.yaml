@@ -1,0 +1,44 @@
+name: BeSPiDyS-Sync
+
+on:
+  workflow_dispatch
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+
+      - name: Setup Security Masking
+        shell: bash
+        run: |
+          ESCAPED_KEY=$(echo "${{ secrets.BESPIDYS_KEY }}" | awk '{printf "%s\\n", $0}' | sed 's/\\n$//')
+          echo "::add-mask::$ESCAPED_KEY"
+
+      - name: Process and Transfer Secrets
+        shell: bash
+        env:
+          RAW_JSON: ${{ toJson(secrets) }}
+          SSH_KEY: ${{ secrets.BESPIDYS_KEY }}
+          SSH_HOST: ${{ vars.BESPIDYS_HOST }}
+        run: |
+          # 1. Przygotowanie SSH
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          
+          # 2. Pobranie sekretów wewnątrz shella
+          echo "$RAW_JSON" | jq '
+          del(.BESPIDYS_KEY) |
+          with_entries(select(.key | startswith("RT_")))
+          ' > secrets.tmp
+
+          # 3. Parsowanie i transfer
+          cat secrets.tmp | jq -r 'to_entries | .[] | "\(.key)=\(.value)"' | \
+          ssh -i ~/.ssh/id_rsa deployer@$SSH_HOST "bash /usr/local/bin/bespidys-writer.sh team4"          
+          
+          # 4. Cleanup
+          rm secrets.tmp
+
+          #5. Restart kontenera
+          ssh -i ~/.ssh/id_rsa deployer@$SSH_HOST "bash /usr/local/bin/bespidys-deployer.sh cp-team4"
