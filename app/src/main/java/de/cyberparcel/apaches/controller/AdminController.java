@@ -42,7 +42,7 @@ public class AdminController {
             throw new BadRequestException("Location is required");
         }
         
-        if (request.workingHoursModel() == WorkingHoursModel.WORKING_DAYS &&
+        if (request.workingHoursModel() == WorkingHoursModel.HOURS &&
             (request.workingHours() == null || request.workingHours().isEmpty())) {
             throw new BadRequestException("Working hours are required for non-24/7 apaches");
         }

@@ -47,7 +47,7 @@ public class ApacheRepository {
                 apache.workingHoursModel().name());
 
         // Insert working hours if not 24/7
-        if (apache.workingHoursModel() == WorkingHoursModel.WORKING_DAYS && apache.workingHours() != null) {
+        if (apache.workingHoursModel() == WorkingHoursModel.HOURS && apache.workingHours() != null) {
             String insertWorkingDaysSql = """
                     INSERT INTO working_days (apache_id, weekday, opening_time, closing_time)
                     VALUES (?, ?, ?, ?)
