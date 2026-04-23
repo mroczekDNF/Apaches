@@ -1,4 +1,4 @@
-package de.cyberparcel.apaches.model;
+package de.cyberparcel.apaches.entity;
 
 public enum OrderStatus {
     TO_BE_DELIVERED, 

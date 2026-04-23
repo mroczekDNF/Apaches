@@ -1,4 +1,4 @@
-package de.cyberparcel.apaches.model;
+package de.cyberparcel.apaches.entity;
 
 public record Package(String id, 
     String orderId

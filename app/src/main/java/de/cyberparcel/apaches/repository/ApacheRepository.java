@@ -1,14 +1,19 @@
 package de.cyberparcel.apaches.repository;
 
-import de.cyberparcel.apaches.model.Apache;
-import de.cyberparcel.apaches.model.WorkingHours;
-import de.cyberparcel.apaches.model.Locker;
-
+import java.sql.ResultSet;
 import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+
+import de.cyberparcel.apaches.entity.Accessibility;
+import de.cyberparcel.apaches.entity.Apache;
+import de.cyberparcel.apaches.entity.Locker;
+import de.cyberparcel.apaches.entity.WorkingHours;
+import de.cyberparcel.apaches.entity.WorkingHoursModel;
 
 @Repository
 public class ApacheRepository {
@@ -28,7 +33,7 @@ public class ApacheRepository {
     public String save(Apache apache) {
         // Insert Apache
         String insertApacheSql = """
-            INSERT INTO apaches (id, location, is_accessible, is_round_the_clock)
+            INSERT INTO apaches (id, location, accessibility, working_hours_model)
             VALUES (?, ?, ?, ?)
             """;
         
@@ -36,15 +41,15 @@ public class ApacheRepository {
             insertApacheSql,
             apache.id(),
             apache.location(),
-            apache.isAccessible(),
-            apache.isRoundTheClock()
+            apache.accessibility().name(),
+            apache.workingHoursModel().name()
         );
         
         // Insert working hours if not 24/7
-        if (!apache.isRoundTheClock() && apache.workingHours() != null) {
+        if (apache.workingHoursModel() == WorkingHoursModel.WORKING_DAYS && apache.workingHours() != null) {
             String insertWorkingDaysSql = """
                 INSERT INTO working_days (apache_id, weekday, opening_time, closing_time)
-                VALUES (?, ?::weekday, ?::timetz, ?::timetz)
+                VALUES (?, ?, ?, ?)
                 """;
             
             for (WorkingHours workingHours : apache.workingHours()) {
@@ -61,7 +66,7 @@ public class ApacheRepository {
         // Insert lockers
         if (apache.lockers() != null && !apache.lockers().isEmpty()) {
             String insertLockersSql = """
-                INSERT INTO lockers (apache_id, index, width, height, depth, is_accessible, package_id)
+                INSERT INTO lockers (apache_id, indx, width_mm, height_mm, depth_mm, accessibility, package_id)
                 VALUES (?, ?, ?, ?, ?, ?, NULL)
                 """;
             
@@ -73,12 +78,21 @@ public class ApacheRepository {
                     locker.widthMm(),
                     locker.heightMm(),
                     locker.depthMm(),
-                    locker.isAccessible()
+                    locker.accessibility().name()
                 );
             }
         }
         
         return apache.id();
+    }
+
+    /**
+     * Delete Apache with the given ID
+     * @param apacheId Apache ID to delete
+     */
+    public void deleteById(String apacheId) {
+        String sql = "DELETE FROM apaches WHERE id = ?";
+        jdbcTemplate.update(sql, apacheId);
     }
     
     /**
@@ -92,6 +106,23 @@ public class ApacheRepository {
         return count != null && count > 0;
     }
 
+    @NonNull
+    private final RowMapper<Apache> apacheRowMapper = (rs, rowNum) -> {
+        // Map ResultSet to Apache entity
+        String id = rs.getString("id");
+        String location = rs.getString("location");
+        Accessibility accessibility = Accessibility.valueOf(rs.getString("accessibility"));
+        WorkingHoursModel workingHoursModel = WorkingHoursModel.valueOf(rs.getString("working_hours_model"));
+        
+        // TODO: Fetch working hours and lockers for this Apache
+        // List<WorkingHours> workingHours = fetchWorkingHoursForApache(id);
+        // List<Locker> lockers = fetchLockersForApache(id);
+        List<WorkingHours> workingHours = null;
+        List<Locker> lockers = null;
+        
+        return new Apache(id, location, accessibility, workingHoursModel, workingHours, lockers);
+    };
+
     /**
      * Retrieve a list of all registered Apaches
      * @return List of Apache entities
@@ -100,21 +131,16 @@ public class ApacheRepository {
     //UPDATE: Now returning Apache entities instead of DTOs
     public List<Apache> findAll() {
         String sql = "SELECT * FROM apaches";
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
-            // Map ResultSet to Apache entity
-            String id = rs.getString("id");
-            String location = rs.getString("location");
-            boolean isAccessible = rs.getBoolean("is_accessible");
-            boolean isRoundTheClock = rs.getBoolean("is_round_the_clock");
-            
-            // TODO: Fetch working hours and lockers for this Apache
-            // List<WorkingHours> workingHours = fetchWorkingHoursForApache(id);
-            // List<Locker> lockers = fetchLockersForApache(id);
-            List<WorkingHours> workingHours = null;
-            List<Locker> lockers = null;
-            
-            return new Apache(id, location, isAccessible, isRoundTheClock, workingHours, lockers);
-        });
+        return jdbcTemplate.query(sql, apacheRowMapper);
+    }
+
+    /**
+     * Retreive an Apache by its ID
+     * @return The Apache
+     */
+    public Apache findById(String apacheId)  {
+        String sql = "SELECT * FROM apaches WHERE id = ?";
+        return jdbcTemplate.queryForObject(sql, apacheRowMapper, apacheId);
     }
 
 }

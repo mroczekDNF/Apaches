@@ -1,0 +1,20 @@
+meta {
+  name: unregister
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/v1/apaches/test1
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

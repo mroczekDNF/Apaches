@@ -1,17 +1,14 @@
 package de.cyberparcel.apaches.service;
 
-import de.cyberparcel.apaches.dto.ApacheRequest;
-import de.cyberparcel.apaches.dto.ApacheResponse;
-import de.cyberparcel.apaches.exceptions.BadRequestException;
+import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.exceptions.ConflictException;
-import de.cyberparcel.apaches.model.Apache;
+import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.repository.ApacheRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ApacheService {
@@ -24,83 +21,66 @@ public class ApacheService {
     }
     
     /**
-     * @param request the Apache data to register
-     * @return ApacheResponse with the generated Apache ID
+     * @param request the Apache to register
+     * @return ID of the registered Apache
      * @throws ConflictException if Apache with the same ID already exists
      */
 
-    public ApacheResponse registerApache(ApacheRequest request) {
-        logger.info("Registering Apache with ID: {} and location: {}", request.id(), request.location());
+    public String registerApache(Apache apache) {
+        logger.info("Registering Apache with ID: {} and location: {}", apache.id(), apache.location());
         
-        if (apacheRepository.existsById(request.id())) {
-            logger.warn("Apache with ID {} already exists", request.id());
-            throw new ConflictException("Apache with ID " + request.id() + " already exists");
+        if (apacheRepository.existsById(apache.id())) {
+            logger.warn("Apache with ID {} already exists", apache.id());
+            throw new ConflictException("Apache with ID " + apache.id() + " already exists");
         }
-        
-        Apache apache = toEntity(request);
         
         String savedId = apacheRepository.save(apache);
         logger.info("Successfully registered Apache with ID: {}", savedId);
         
-        return toResponse(savedId);
+        return savedId;
+    }
+
+    /**
+     * @param id Apache ID
+     * @throws NotFoundException if Apache with the given ID does not exist
+     */
+    public void unregisterApache(String id) {
+        logger.info("Unregistering apache with ID: {}", id);
+        
+        if (!apacheRepository.existsById(id)) {
+            logger.warn("Apache with ID {} does not exist", id);
+            throw new NotFoundException("Apache with ID " + id + " does not exist");
+        }
+
+        apacheRepository.deleteById(id);
+        logger.info("Successfully unregistered Apache with ID: {}", id);
     }
     
     /**
      * List all registered Apaches.
      * 
-     * @return list of ApacheResponse DTOs
+     * @return list of ApacheRegistrationResponse DTOs
      */
-    public List<ApacheResponse> listAllApaches() {
+    public List<Apache> listAllApaches() {
         logger.info("Retrieving all registered Apaches");
         
-        List<Apache> apaches = apacheRepository.findAll();
-        
-        return apaches.stream()
-            .map(apache -> toResponse(apache.id()))
-            .collect(Collectors.toList());
+        return apacheRepository.findAll();
     }
-    
+
     /**
-     * Convert ApacheRequest DTO to Apache entity.
-     *
-     * @param request the request DTO containing Apache ID and data
-     * @return Apache entity
+     * Fetch Apache by its ID
+     * @param apacheID Apache ID
+     * @return Apache representing the requested apache
+     * @throws NotFoundException if the Apache with the given ID does not exist
      */
-    private Apache toEntity(ApacheRequest request) {
-        return new Apache(
-            request.id(),
-            request.location(),
-            request.isAccessible(),
-            request.isRoundTheClock(),
-            request.workingHours() != null ? request.workingHours().stream()
-                .map(dto -> new de.cyberparcel.apaches.model.WorkingHours(
-                    request.id(),
-                    dto.weekday(),
-                    dto.openingTime(),
-                    dto.closingTime()
-                ))
-                .collect(Collectors.toList()) : null,
-            request.lockers() != null ? request.lockers().stream()
-                .map(dto -> new de.cyberparcel.apaches.model.Locker(
-                    request.id(),
-                    dto.index(),
-                    (int) dto.dimensions().width(),
-                    (int) dto.dimensions().height(),
-                    (int) dto.dimensions().depth(),
-                    dto.isAccessible(),
-                    null
-                ))
-                .collect(Collectors.toList()) : null
-        );
-    }
-    
-    /**
-     * Convert Apache entity to ApacheResponse DTO.
-     * 
-     * @param apacheId the Apache ID
-     * @return ApacheResponse DTO
-     */
-    private ApacheResponse toResponse(String apacheId) {
-        return new ApacheResponse(apacheId);
+    public Apache findById(String apacheId) {
+        logger.info("Retreiving apache by ID: {}", apacheId);
+
+        if (!apacheRepository.existsById(apacheId)) {
+            logger.warn("Apache with ID {} does not exist", apacheId);
+            throw new NotFoundException("Apache with ID " + apacheId + " does not exist");
+        }
+
+        return apacheRepository.findById(apacheId);
     }
 }

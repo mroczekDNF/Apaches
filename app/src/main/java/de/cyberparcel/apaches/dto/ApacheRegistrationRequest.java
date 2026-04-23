@@ -5,12 +5,15 @@ import java.util.List;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
+import de.cyberparcel.apaches.entity.Accessibility;
+import de.cyberparcel.apaches.entity.WorkingHoursModel;
+
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public record ApacheRequest(
+public record ApacheRegistrationRequest(
     String id,
     String location,
-    boolean isAccessible,
-    boolean isRoundTheClock,
+    Accessibility accessibility,
+    WorkingHoursModel workingHoursModel,
     List<WorkingHoursDto> workingHours,
     List<LockerDto> lockers
 ) {}
