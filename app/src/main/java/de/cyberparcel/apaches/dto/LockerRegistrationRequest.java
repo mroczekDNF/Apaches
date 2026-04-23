@@ -6,11 +6,9 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import de.cyberparcel.apaches.entity.Accessibility;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public record LockerDto(
+public record LockerRegistrationRequest(
     int index,
     DimensionsDto dimensions,
-    Accessibility accessibility,
-    boolean isOccupied 
+    Accessibility accessibility
 ) {
 }
-    

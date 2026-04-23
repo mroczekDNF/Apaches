@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record ReservationRequest(
-    OrderDto order,
-    List<PackageDto> packages
+    String orderId,
+    List<PackageRequest> packages
 ) {
 } 

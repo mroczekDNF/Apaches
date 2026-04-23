@@ -22,10 +22,6 @@ public class AdminController {
     
     private static final Logger logger = LoggerFactory.getLogger(AdminController.class);
 
-    //AS: there is no service layer in this implementation.
-    //For now it's fine, but the controller already has a lot of logic.
-    //Introduce the service soon.
-    //UPDATE: Service layer has been introduced - ApacheService now handles business logic
     private final ApacheService apacheService;
     private final ApacheMapper apacheMapper;
     
@@ -38,14 +34,7 @@ public class AdminController {
     public ResponseEntity<ApacheRegistrationResponse> registerApache(@RequestBody ApacheRegistrationRequest request) {
         logger.info("Received request to register Apache: {}", request);
         
-        //AS: wymuszenie ID na na kliencie nie jest dobrą praktyką - to powinno być zadanie systemu, aby nadać odpowiednie ID (np autincrement).
-        //Do tworzenia należy użyć raczej klkasy typu "ApacheCreateRequest", która nie będzie zawierała ID.
-        // UPDATE: Now client provides ID in the request payload
-        //
-        // UPDATE_2:
-        //      Apacze dodaje administrator, nie klient. Pomysł był taki, że ID będą w pewien sposób powiązane z lokalizacją paczkomatu (np KR-1245 - Kraków, ...).
-        //      Nie chcemy narzucać swoich reguł administratorowi - dlatego zostawimy ID w requescie.
-        if (request.id() == null || request.id().trim().isEmpty()) {
+        if (request.apacheId() == null || request.apacheId().trim().isEmpty()) {
             throw new BadRequestException("Apache ID is required");
         }
         
@@ -93,6 +82,8 @@ public class AdminController {
         logger.info("Received request to view Apache with ID: {}", id);
 
         Apache apache = apacheService.findById(id);
+
+        logger.info("apache {}", apache);
 
         return ResponseEntity
                 .ok(apacheMapper.toFullApacheResponse(apache));
