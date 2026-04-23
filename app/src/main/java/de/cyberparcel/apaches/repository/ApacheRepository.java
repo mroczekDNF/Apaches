@@ -91,8 +91,9 @@ public class ApacheRepository {
      * @param apacheId Apache ID to delete
      */
     public void deleteById(String apacheId) {
-        String sql = "DELETE FROM apaches WHERE id = ?";
-        jdbcTemplate.update(sql, apacheId);
+        jdbcTemplate.update("DELETE FROM lockers WHERE apache_id = ?", apacheId);
+        jdbcTemplate.update("DELETE FROM working_days WHERE apache_id = ?", apacheId);
+        jdbcTemplate.update("DELETE FROM apaches WHERE id = ?", apacheId);
     }
 
     /**
@@ -110,23 +111,22 @@ public class ApacheRepository {
     @NonNull
     private final RowMapper<WorkingHours> workingHoursMapper = (rs, rowNum) -> {
         return new WorkingHours(
-            rs.getString("apache_id"),
-            java.time.DayOfWeek.valueOf(rs.getString("weekday")),
-            rs.getObject("opening_time", java.time.LocalTime.class),
-            rs.getObject("closing_time", java.time.LocalTime.class));
+                rs.getString("apache_id"),
+                java.time.DayOfWeek.valueOf(rs.getString("weekday")),
+                rs.getObject("opening_time", java.time.LocalTime.class),
+                rs.getObject("closing_time", java.time.LocalTime.class));
     };
 
     @NonNull
     private final RowMapper<Locker> lockersMapper = (rs, rowNum) -> {
         return new Locker(
-            rs.getString("apache_id"),
-            rs.getInt("indx"),
-            rs.getInt("width_mm"),
-            rs.getInt("height_mm"),
-            rs.getInt("depth_mm"),
-            Accessibility.valueOf(rs.getString("accessibility")),
-            rs.getString("package_id")
-        );
+                rs.getString("apache_id"),
+                rs.getInt("indx"),
+                rs.getInt("width_mm"),
+                rs.getInt("height_mm"),
+                rs.getInt("depth_mm"),
+                Accessibility.valueOf(rs.getString("accessibility")),
+                rs.getString("package_id"));
     };
 
     @NonNull
