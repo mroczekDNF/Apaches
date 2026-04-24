@@ -11,7 +11,7 @@ ENVIRONMENTS = {
 
 TOKEN = "YOUR_BEARER_TOKEN"
 
-N = 100   # number of apaches
+N = 900   # number of apaches
 M = 200   # max lockers per apache
 
 HEADERS = {
@@ -21,14 +21,34 @@ HEADERS = {
 
 # ===== HELPERS =====
 
+CITIES = ["Warsaw", "Krakow", "Wroclaw", "Poznan", "Gdansk", "Szczecin", "Lodz", "Bydgoszcz",
+          "Katowice", "Gdynia", "Czestochowa", "Radom", "Lublin", "Rybnik", "Torun",
+          "Olsztyn", "Kielce", "Plock", "Zielona Gora", "Elbląg"]
+
+STREETS = ["Ulica Krakowskie Przedmieście", "Ulica Floriańska", "Ulica Mariacka", "Ulica Grodzka", "Ulica Kanonicza",
+           "Rynek Główny", "Ulica Copernicus", "Ulica Mickiewicza", "Ulica Słowackiego", "Ulica Pulaskiego",
+           "Ulica Warszawska", "Ulica Gdańska", "Ulica Poznańska", "Ulica Wrocławska", "Ulica Św. Michała",
+           "Ulica Szewska", "Ulica Bracka", "Ulica Pijarska", "Ulica Jagiellońska", "Ulica Studencka"]
+
+
 def random_id(length=6):
     return ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
+
+
+def random_location():
+    city = random.choice(CITIES)
+    street = random.choice(STREETS)
+    house_number = random.randint(1, 500)
+    return f"{house_number} {street}, {city}"
+
 
 def random_accessibility():
     return random.choice(["NONE", "BOTTOM", "TOP"])
 
+
 def random_working_model():
     return random.choice(["ROUND_THE_CLOCK", "HOURS"])
+
 
 def random_dimensions():
     return {
@@ -36,6 +56,7 @@ def random_dimensions():
         "width_mm": random.randint(100, 600),
         "depth_mm": random.randint(100, 600),
     }
+
 
 def random_working_hours():
     days = random.sample(range(1, 8), k=random.randint(3, 7))
@@ -50,6 +71,7 @@ def random_working_hours():
         })
     return result
 
+
 def random_lockers(max_count):
     count = random.randint(1, max_count)
     return [
@@ -62,6 +84,7 @@ def random_lockers(max_count):
     ]
 
 # ===== MAIN =====
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -81,7 +104,7 @@ def main():
 
         payload = {
             "apache_id": apache_id,
-            "location": f"Location-{random.randint(1,100)}",
+            "location": random_location(),
             "accessibility": random_accessibility(),
             "working_hours_model": working_model,
             "working_hours": [],
@@ -94,9 +117,11 @@ def main():
         response = requests.post(base_url, json=payload, headers=HEADERS)
 
         if response.status_code != 201:
-            print(f"[{args.env}] Failed {apache_id}: {response.status_code} {response.text}\nPayload: {payload}")
+            print(
+                f"[{args.env}] Failed {apache_id}: {response.status_code} {response.text}\nPayload: {payload}")
         else:
             print(f"[{args.env}] Created {apache_id}")
+
 
 if __name__ == "__main__":
     main()
