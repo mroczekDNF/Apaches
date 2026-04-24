@@ -1,12 +1,10 @@
 package de.cyberparcel.apaches.dto;
 
-import java.time.ZonedDateTime;
-
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public record OrderDeadlineDto(
-    ZonedDateTime pickupDeadline
+public record OrderRequest(
+    String orderId
 ) {
 }

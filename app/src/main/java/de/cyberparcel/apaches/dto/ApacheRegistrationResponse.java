@@ -5,5 +5,5 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record ApacheRegistrationResponse(
-    String id
+    String apacheId
 ) {} 

@@ -1,5 +1,6 @@
 package de.cyberparcel.apaches.mapper;
 
+import java.time.DayOfWeek;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -8,7 +9,7 @@ import org.springframework.stereotype.Component;
 import de.cyberparcel.apaches.dto.ApacheRegistrationRequest;
 import de.cyberparcel.apaches.dto.ApacheResponse;
 import de.cyberparcel.apaches.dto.DimensionsDto;
-import de.cyberparcel.apaches.dto.LockerDto;
+import de.cyberparcel.apaches.dto.LockerResponse;
 import de.cyberparcel.apaches.dto.WorkingHoursDto;
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Locker;
@@ -24,20 +25,20 @@ public class ApacheMapper {
      */
     public Apache toEntity(ApacheRegistrationRequest request) {
         return new Apache(
-                request.id(),
+                request.apacheId(),
                 request.location(),
                 request.accessibility(),
                 request.workingHoursModel(),
                 request.workingHours() != null ? request.workingHours().stream()
                         .map(dto -> new WorkingHours(
-                                request.id(),
-                                dto.weekday(),
-                                dto.openingTime(),
-                                dto.closingTime()))
+                                request.apacheId(),
+                                DayOfWeek.of(dto.dayOfWeek()),
+                                dto.openTime(),
+                                dto.closeTime()))
                         .collect(Collectors.toList()) : null,
                 request.lockers() != null ? request.lockers().stream()
                         .map(dto -> new Locker(
-                                request.id(),
+                                request.apacheId(),
                                 dto.index(),
                                 dto.dimensions().widthMm(),
                                 dto.dimensions().heightMm(),
@@ -62,7 +63,7 @@ public class ApacheMapper {
                 entity.workingHours() != null
                         ? entity.workingHours().stream()
                                 .map((e) -> new WorkingHoursDto(
-                                        e.weekday(),
+                                        e.weekday().getValue(),
                                         e.openingTime(),
                                         e.closingTime()))
                                 .toList()
@@ -85,13 +86,13 @@ public class ApacheMapper {
                 entity.workingHours() != null
                         ? entity.workingHours().stream()
                                 .map((e) -> new WorkingHoursDto(
-                                        e.weekday(),
+                                        e.weekday().getValue(),
                                         e.openingTime(),
                                         e.closingTime()))
                                 .toList()
                         : List.of(),
                 entity.lockers() != null ? entity.lockers().stream().map(
-                        (e) -> new LockerDto(e.index(), new DimensionsDto(
+                        (e) -> new LockerResponse(e.index(), new DimensionsDto(
                                 e.widthMm(),
                                 e.heightMm(),
                                 e.depthMm()), e.accessibility(), e.packageId() != null))

@@ -10,10 +10,10 @@ import de.cyberparcel.apaches.entity.WorkingHoursModel;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record ApacheResponse(
-    String id,
+    String apacheId,
     String location,
     Accessibility accessibility,
     WorkingHoursModel workingHoursModel,
     List<WorkingHoursDto> workingHours,
-    List<LockerDto> lockers
+    List<LockerResponse> lockers
 ) {}

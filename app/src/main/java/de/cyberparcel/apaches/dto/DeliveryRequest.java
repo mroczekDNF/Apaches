@@ -8,6 +8,6 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record DeliveryRequest(
     String orderId,
-    List<PackageDto> packages
+    List<PackageRequest> packages
 ) { 
 }

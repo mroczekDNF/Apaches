@@ -6,6 +6,6 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record PickupRequest(
     String orderId,
-    String secretCode
+    SecretCodeDto secretCode
 ) {
 }

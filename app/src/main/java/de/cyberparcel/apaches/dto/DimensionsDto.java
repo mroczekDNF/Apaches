@@ -5,8 +5,8 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record DimensionsDto(
-    int widthMm,
     int heightMm,
+    int widthMm,
     int depthMm
 ) {
 } 
