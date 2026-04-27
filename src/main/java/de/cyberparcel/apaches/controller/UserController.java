@@ -8,8 +8,13 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     Logger logger = LoggerFactory.getLogger(AdminController.class);
 
-    @PostMapping("/v1/u/apaches/{id}/reservations")
-    public String reserveLockers(@PathVariable String id) {
+    @PostMapping("/v1/u/apaches/{id}/incoming-reservations")
+    public String makeIncomingReservation(@PathVariable String id) {
+        return "Not yet";
+    }
+ 
+    @PostMapping("/v1/u/apaches/{id}/outgoing-reservations")
+    public String makeOutgoingReservation(@PathVariable String id) {
         return "Not yet";
     }
  
@@ -18,8 +23,13 @@ public class UserController {
         return "Not yet";
     }
 
-    @PostMapping("/v1/u/apaches/{id}")
-    public String receiveOrder(@PathVariable String id) {
+    @PostMapping("/v1/u/apaches/{id}/incoming")
+    public String receiveIncomingOrder(@PathVariable String id) {
+        return "Not yet";
+    }
+
+    @PostMapping("/v1/u/apaches/{id}/outgoing")
+    public String deliverIncomingOrder(@PathVariable String id) {
         return "Not yet";
     }
 
