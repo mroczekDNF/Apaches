@@ -1,6 +1,6 @@
 # NOTE:
 # The original, certainly-up-to-date contract is in:
-#    team4/apaches/app/src/main/resources/statis/openapi.yaml
+#    team4/apaches/src/main/resources/statis/openapi.yaml
 # You should definitely use that one            (^^^^^^^^^^^^) for reference.
 
 openapi: 3.0.3

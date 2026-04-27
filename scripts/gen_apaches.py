@@ -11,7 +11,7 @@ ENVIRONMENTS = {
 
 TOKEN = "YOUR_BEARER_TOKEN"
 
-N = 900   # number of apaches
+N = 1   # number of apaches
 M = 200   # max lockers per apache
 
 HEADERS = {

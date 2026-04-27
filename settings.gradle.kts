@@ -11,4 +11,3 @@ plugins {
 }
 
 rootProject.name = "apaches"
-include("app")
