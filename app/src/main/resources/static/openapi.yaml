@@ -1,12 +1,12 @@
 # NOTE:
-# most of this document was written with Gemini.
-# - The first version (0.0.2) defined endpoints and their summary.
-# - AI was tasked with finishing this document. Everything has been checked by a human.
+# The original, certainly-up-to-date contract is in:
+#    team4/apaches/app/src/main/resources/statis/openapi.yaml
+# You should definitely use that one            (^^^^^^^^^^^^) for reference.
 
 openapi: 3.0.3
 info:
   title: CyberParcel Apache API
-  version: 0.1.0
+  version: 0.2.0
   description: API for managing Apaches.
 
 servers:
@@ -94,7 +94,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   # ==== Courier ====
-  /v1/c/apaches/{id}:
+  /v1/c/apaches/{id}/package-delivery:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
     post:
@@ -124,9 +124,13 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-    patch:
+
+  /v1/c/apaches/{id}/package-delivery/confirm:
+    parameters:
+      - $ref: "#/components/parameters/ApacheId"
+    post:
       summary: >
-        Following POST /delivery, declare the order to be delivered. The system
+        Following POST /package-delivery, declare the order to be delivered. The system
         creates a secret code for this order that is required for the user to
         open the lockers, and sets the pickup and return deadlines.
       requestBody:
@@ -148,6 +152,32 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  
+  /v1/c/apaches/{id}/package-pickup:
+    parameters:
+      - $ref: "#/components/parameters/ApacheId"
+    post:
+      summary: >
+        The courier picks up outgoing packages of an order.
+        The system opens the associated lockers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "200":
+          description: OK - Packages picked up.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
 
   /v1/c/apaches/{id}/lockers:
     parameters:
@@ -187,7 +217,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/IssueResponse"
+              $ref: "#/components/schemas/IssueRequest"
       responses:
         "200":
           description: OK - Issue logged.
@@ -199,14 +229,44 @@ paths:
           $ref: "#/components/responses/NotFound"
 
   # ==== User ====
-  /v1/u/apaches/{id}/reservations:
+  /v1/u/apaches/{id}/incoming-reservations:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
     post:
-      summary: Reserve space for a package to be sent.
-      description: >
-        The user selects an Apache and provides package details to reserve a
-        locker  of appropriate size.
+      summary: Reserve space for a package to be received by the user.
+      description: 
+        The user selects an Apache and provides incoming package details to reserve 
+        lockers of appropriate sizes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+      responses:
+        "201":
+          description: Created - Reservation successful.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/u/apaches/{id}/outgoing-reservations:
+    parameters:
+      - $ref: "#/components/parameters/ApacheId"
+    post:
+      summary: Reserve space for a package to be picked up.
+      description: 
+        The user selects an Apache and provides outgoing package details to reserve 
+        lockers of appropriate sizes.
       requestBody:
         required: true
         content:
@@ -235,7 +295,8 @@ paths:
     post:
       summary: >
         The system sends this user the secret code necessary to open the lockers
-        associated with the order, along with the pickup and return deadlines.
+        associated with the order, along with the deadlines to pickup / send a package.
+        Used both for incoming and outgoing packages.
       requestBody:
         required: true
         content:
@@ -256,18 +317,51 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /v1/u/apaches/{id}:
+  /v1/u/apaches/{id}/incoming:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
     post:
       summary: Declare the order to be received. The system opens all of the
-        associated lockers.
+        associated lockers. The user takes out the packages.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PickupRequest"
+              $ref: "#/components/schemas/PickupOrSendRequest"
+      responses:
+        "200":
+          description: OK - Returns indices of the lockers opened.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+  
+  /v1/u/apaches/{id}/outgoing:
+    parameters:
+      - $ref: "#/components/parameters/ApacheId"
+    post:
+      summary: 
+        The system opens all of the associated lockers so that the user can put their
+        packages in them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PickupOrSendRequest"
       responses:
         "200":
           description: OK - Returns indices of the lockers opened.
@@ -314,14 +408,14 @@ paths:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
       - $ref: "#/components/parameters/LockerIndex"
-      - name: open_locker
-        description: if true, opens the locker, otherwise closes it.
-        in: header
-        required: true
-        schema:
-          type: boolean
     post:
       summary: Request the apache to open / close the locker.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LockerOperationRequest"
       responses:
         "200":
           description: OK - Command sent to hardware.
@@ -329,7 +423,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-    patch:
+  
+  /v1/a/apaches/{id}/lockers/{index}/auto-close:
+    parameters:
+      - $ref: "#/components/parameters/ApacheId"
+      - $ref: "#/components/parameters/LockerIndex"
+    post:
       summary: Sent by the apache when a locker is closed by user / the system.
       responses:
         "204":
@@ -530,6 +629,16 @@ components:
         package_id: { type: string }
         locker_index: { type: integer }
 
+    LockerOperationRequest:
+      type: object
+      required: [operation]
+      properties:
+        operation: 
+          type: string
+          enum:
+            - OPEN
+            - CLOSE
+
     LockerRegistrationRequest:
       type: object
       required: [ index, dimensions, accessibility ]
@@ -582,7 +691,7 @@ components:
         dimensions:
           $ref: "#/components/schemas/DimensionsDto"
 
-    PickupRequest:
+    PickupOrSendRequest:
       type: object
       required: [ order_id, secret_code ]
       properties:
@@ -599,7 +708,7 @@ components:
           type: array
           minItems: 1
           items:
-            $ref: "#/components/schemas/PackageDto"
+            $ref: "#/components/schemas/PackageRequest"
 
     ReservationResponse:
       type: object
