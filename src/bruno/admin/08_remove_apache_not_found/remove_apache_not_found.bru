@@ -1,0 +1,30 @@
+meta {
+  name: remove_apache_not_found
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/v1/apaches/AB190K
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+tests {
+  test("returns 404 with error response", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(404);
+    expect(body).to.have.property("message");
+    expect(body.message).to.be.a("string");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
