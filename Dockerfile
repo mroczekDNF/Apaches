@@ -4,7 +4,7 @@ WORKDIR /
 RUN addgroup -S cybergroup && adduser -S cyberuser -G cybergroup
 USER cyberuser
 
-COPY build/libs/app-*.jar app.jar
+COPY build/libs/apaches-*.jar apaches.jar
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "apaches.jar"]
