@@ -27,6 +27,19 @@ tests {
     expect(createdApache).to.have.property("accessibility");
     expect(createdApache).to.have.property("working_hours_model");
     expect(createdApache).to.have.property("working_hours");
+    expect(createdApache.lockers).to.be.an("array");
+
+    if (createdApache.lockers.length > 0) {
+      createdApache.lockers.forEach((locker) => {
+        expect(locker).to.have.property("index");
+        expect(locker).to.have.property("dimensions");
+        expect(locker.dimensions).to.have.property("height_mm");
+        expect(locker.dimensions).to.have.property("width_mm");
+        expect(locker.dimensions).to.have.property("depth_mm");
+        expect(locker).to.have.property("accessibility");
+        expect(locker).to.have.property("is_occupied");
+      });
+    }
   });
 }
 

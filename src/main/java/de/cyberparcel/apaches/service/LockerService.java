@@ -1,0 +1,71 @@
+package de.cyberparcel.apaches.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import de.cyberparcel.apaches.entity.Locker;
+import de.cyberparcel.apaches.exceptions.ConflictException;
+import de.cyberparcel.apaches.model.CreateLockersReservation;
+
+@Service
+public class LockerService {
+    private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(LockerService.class);
+
+    /**
+     * Reserves lockers for the given order. The lockers are reserved in the order
+     * of the available lockers list, so it is recommended to sort the available
+     * lockers by size before calling this method.
+     * 
+     * @param clr              Reservation request containing packages with their
+     *                         dimensions and order id.
+     * @param availableLockers List of lockers that are available for reservation.
+     *                         It is recommended to sort the lockers by size before
+     *                         calling this method.
+     * @throws ConflictException If there are not enough lockers to fit the
+     *                           packages.
+     * @return Reserved lockers.
+     */
+    public Locker[] reserveLockers(CreateLockersReservation clr, List<Locker> availableLockers) {
+        logger.info("Reserving lockers for order {} with {} packages from {} possibly available lockers", clr.orderId(),
+                clr.count(), availableLockers.size());
+        Locker[] lockers = new Locker[clr.count()];
+
+        for (int i = 0; i < clr.count(); i++) {
+            boolean foundLocker = false;
+            for (Locker locker : availableLockers) {
+                logger.debug("Checking locker {} for package {} with dimensions {}x{}x{}", locker, clr.packageId()[i],
+                        clr.widthMm()[i], clr.heightMm()[i], clr.depthMm()[i]);
+                if (locker.packageId() != null || clr.widthMm()[i] > locker.widthMm()
+                        || clr.heightMm()[i] > locker.heightMm()
+                        || clr.depthMm()[i] > locker.depthMm()) {
+                    continue;
+                }
+
+                logger.debug("Locker {} fits package {}", locker, clr.packageId()[i]);
+
+                boolean notTaken = true;
+                for (int ii = 0; ii < i; ii++) {
+                    if (lockers[ii].index() == locker.index()) {
+                        notTaken = false;
+                        break;
+                    }
+                }
+
+                if (!notTaken) {
+                    continue;
+                }
+
+                lockers[i] = locker;
+                foundLocker = true;
+                logger.debug("Assigned locker {} to package {}", locker, clr.packageId()[i]);
+                break;
+            }
+
+            if (!foundLocker) {
+                throw new ConflictException("Failed to find a locker for package " + clr.packageId()[i]);
+            }
+        }
+        return lockers;
+    }
+}
