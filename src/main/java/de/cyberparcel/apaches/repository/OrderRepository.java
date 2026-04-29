@@ -1,7 +1,10 @@
 package de.cyberparcel.apaches.repository;
 
+import java.sql.Timestamp;
 import java.time.ZonedDateTime;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +18,7 @@ import de.cyberparcel.apaches.model.OrderType;
  * Repository for persisting Order entities using JdbcTemplate.
  */
 public class OrderRepository {
-
+    private static final Logger logger = LoggerFactory.getLogger(OrderRepository.class);
     private final JdbcTemplate jdbcTemplate;
 
     public OrderRepository(JdbcTemplate jdbcTemplate) {
@@ -24,9 +27,11 @@ public class OrderRepository {
 
     @Transactional
     public void save(Order order) {
+        logger.info("Saving order {}to the database", order);
         jdbcTemplate.update(
                 "INSERT INTO orders (id, type, status, pickup_deadline) VALUES (?, ?, ?, ?)",
-                order.id(), order.type().name(), order.status().name(), order.pickupDeadline());
+                order.id(), order.type().name(), order.status().name(), 
+                Timestamp.from(order.pickupDeadline().toInstant()));
     }
 
     // Written with LLM assistance

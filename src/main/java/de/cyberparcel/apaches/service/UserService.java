@@ -80,11 +80,11 @@ public class UserService {
         if (type == OrderType.OUTGOING) {
             deadline = decideDeadline(type);
         }
-        
+
         Locker[] lockers = lockerService.reserveLockers(clr, apache.lockers());
 
-        logger.info("Reserving lockers {} for order {} in apache {}", IntStream.range(0, clr.count())
-                .mapToObj(i -> lockers[i].index()).toArray(), clr.orderId(), apacheId);
+        logger.info("Reserving lockers {} for order {} ({}) in apache {}", IntStream.range(0, clr.count())
+                .mapToObj(i -> lockers[i].index()).toArray(), clr.orderId(), type, apacheId);
 
         orderService.addOrder(clr.orderId(), type, lockers, deadline);
         return new LockersReservation(deadline, clr.count(), clr.packageId(),

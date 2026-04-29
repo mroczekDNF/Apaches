@@ -88,8 +88,56 @@ public class UserController {
     }
 
     @PostMapping("/v1/u/apaches/{id}/outgoing-reservations")
-    public String makeOutgoingReservation(@PathVariable String id) {
-        return "Not yet";
+    public ResponseEntity<?> makeOutgoingReservation(@PathVariable String id, @RequestBody ReservationRequest request) {
+        logger.info("Received outgoing reservation request for Apache with ID = {}: {}", id, request);
+
+        if (request.orderId() == null) {
+            throw new BadRequestException("order_id is required");
+        }
+
+        if (request.packages() == null) {
+            throw new BadRequestException("packages is required");
+        }
+
+        for (PackageRequest p : request.packages()) {
+            if (p.packageId() == null) {
+                throw new BadRequestException("a package is missing package_id");
+            }
+
+            if (p.dimensions() == null) {
+                throw new BadRequestException("a package is missing dimensions");
+            }
+        }
+
+        CreateLockersReservation clr = new CreateLockersReservation(
+                request.packages().size(),
+                request.orderId(),
+                request.packages().stream()
+                        .map(PackageRequest::packageId)
+                        .toArray(String[]::new),
+                request.packages().stream()
+                        .mapToInt(p -> p.dimensions().widthMm())
+                        .toArray(),
+                request.packages().stream()
+                        .mapToInt(p -> p.dimensions().heightMm())
+                        .toArray(),
+                request.packages().stream()
+                        .mapToInt(p -> p.dimensions().depthMm())
+                        .toArray());
+
+        LockersReservation reservation = userService.reserveLockers(id, clr, OrderType.OUTGOING);
+        logger.info("Created a reservation with deadline: {}", reservation.deadline());
+
+        ReservationResponse res = new ReservationResponse(
+                new OrderDeadlinesResponse(reservation.deadline()),
+                IntStream.range(0, reservation.count())
+                        .mapToObj(i -> new LockerAssignmentResponse(reservation.packageId()[i],
+                                reservation.lockerIndex()[i]))
+                        .collect(Collectors.toList()));
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(res);
     }
 
     @PostMapping("/v1/u/apaches/{id}/codes")
