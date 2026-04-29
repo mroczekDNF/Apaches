@@ -79,7 +79,7 @@ jobs:
 
       - name: Run Bruno tests
         run: |
-          cd bruno
+          cd src/bruno
           bru run --env test --bail
 
       - name: Debug App Logs on Failure

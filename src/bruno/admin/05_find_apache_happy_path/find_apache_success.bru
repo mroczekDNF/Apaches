@@ -1,0 +1,34 @@
+meta {
+  name: find_apache_success
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/apaches/AB190H
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+tests {
+  test("returns full apache metadata", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(200);
+    expect(body.apache_id).to.equal("AB190H");
+    expect(body).to.have.property("location");
+    expect(body).to.have.property("accessibility");
+    expect(body).to.have.property("working_hours_model");
+    expect(body.working_hours).to.be.an("array");
+    expect(body.lockers).to.be.an("array");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

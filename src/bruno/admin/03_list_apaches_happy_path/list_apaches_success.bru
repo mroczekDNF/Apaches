@@ -1,0 +1,36 @@
+meta {
+  name: list_apaches_success
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/apaches
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+tests {
+  test("returns array and contains fixture apache", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(200);
+    expect(body).to.be.an("array");
+
+    const createdApache = body.find((apache) => apache.apache_id === "AB190F");
+    expect(createdApache).to.exist;
+    expect(createdApache).to.have.property("location");
+    expect(createdApache).to.have.property("accessibility");
+    expect(createdApache).to.have.property("working_hours_model");
+    expect(createdApache).to.have.property("working_hours");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

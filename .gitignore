@@ -36,4 +36,4 @@ build
 .env
 
 # Other
-app/bin
+bin

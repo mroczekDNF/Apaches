@@ -1,0 +1,26 @@
+meta {
+  name: cleanup
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/v1/apaches/AB190G
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+tests {
+  test("cleanup is idempotent", function() {
+    expect([204, 404]).to.include(res.status);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
