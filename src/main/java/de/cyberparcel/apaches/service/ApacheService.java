@@ -74,7 +74,7 @@ public class ApacheService {
      * @throws NotFoundException if the Apache with the given ID does not exist
      */
     public Apache findById(String apacheId) {
-        logger.info("Retreiving apache by ID: {}", apacheId);
+        logger.info("Retrieving apache by ID: {}", apacheId);
 
         if (!apacheRepository.existsById(apacheId)) {
             logger.warn("Apache with ID {} does not exist", apacheId);

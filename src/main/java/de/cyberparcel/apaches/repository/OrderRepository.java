@@ -29,20 +29,21 @@ public class OrderRepository {
     public void save(Order order) {
         logger.info("Saving order {}to the database", order);
         jdbcTemplate.update(
-                "INSERT INTO orders (id, type, status, pickup_deadline) VALUES (?, ?, ?, ?)",
+                "INSERT INTO orders (id, type, status, deadline) VALUES (?, ?, ?, ?)",
                 order.id(), order.type().name(), order.status().name(), 
-                Timestamp.from(order.pickupDeadline().toInstant()));
+                order.deadline() != null ? Timestamp.from(order.deadline().toInstant()) : null);
     }
 
     // Written with LLM assistance
     public Order findById(String orderId) {
         return jdbcTemplate.queryForObject(
-                "SELECT id, type, status, pickup_deadline FROM orders WHERE id = ?",
+                "SELECT id, type, status, deadline, secret_code FROM orders WHERE id = ?",
                 (rs, rowNum) -> new Order(
                         rs.getString("id"),
                         OrderType.valueOf(rs.getString("type")),
                         OrderStatus.valueOf(rs.getString("status")),
-                        ZonedDateTime.parse(rs.getString("pickup_deadline"))),
+                        rs.getString("deadline") != null ? ZonedDateTime.parse(rs.getString("deadline")) : null,
+                        rs.getString("secret_code")),
                 orderId);
     }
 

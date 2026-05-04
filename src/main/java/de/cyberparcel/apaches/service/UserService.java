@@ -15,6 +15,7 @@ import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
 import de.cyberparcel.apaches.model.LockersReservation;
 import de.cyberparcel.apaches.model.OrderType;
+import de.cyberparcel.apaches.entity.Package;
 
 @Service
 public class UserService {
@@ -25,12 +26,16 @@ public class UserService {
     private final ApacheService apacheService;
     private final OrderService orderService;
     private final LockerService lockerService;
+    private final PackageService packageService;
     private final ClockService clock;
 
-    public UserService(ApacheService apacheService, OrderService orderService, LockerService lockerService, ClockService clock) {
+    public UserService(ApacheService apacheService, OrderService orderService, LockerService lockerService,
+            PackageService packageService,
+            ClockService clock) {
         this.apacheService = apacheService;
         this.orderService = orderService;
         this.lockerService = lockerService;
+        this.packageService = packageService;
         this.clock = clock;
     }
 
@@ -48,6 +53,15 @@ public class UserService {
         }
 
         return null;
+    }
+
+    /**
+     * Generates a random 6-digit secret code.
+     *
+     * @return Secret code as a zero-padded string.
+     */
+    public String generateSecretCode() {
+        return String.format("%06d", (int) (Math.random() * 1000000));
     }
 
     /**
@@ -81,13 +95,68 @@ public class UserService {
             deadline = decideDeadline(type);
         }
 
+        String secretCode = generateSecretCode();
+
         Locker[] lockers = lockerService.reserveLockers(clr, apache.lockers());
 
-        logger.info("Reserving lockers {} for order {} ({}) in apache {}", IntStream.range(0, clr.count())
-                .mapToObj(i -> lockers[i].index()).toArray(), clr.orderId(), type, apacheId);
+        logger.info("Creating an order with ID: {}, type: {}, deadline: {}, secretCode: {}", clr.orderId(), type,
+                deadline, secretCode);
+        orderService.addOrder(clr.orderId(), type, deadline, secretCode);
 
-        orderService.addOrder(clr.orderId(), type, lockers, deadline);
+        logger.info("Adding packages {} to the database for order {}", clr.packageId(), clr.orderId());
+        for (int i = 0; i < clr.count(); i++) {
+            packageService.addPackage(new Package(clr.packageId()[i], clr.orderId()));
+        }
+
+        logger.info("Assigning packages {} to lockers {} for order {} in apache {}", clr.packageId(),
+                IntStream.range(0, clr.count())
+                        .mapToObj(i -> lockers[i].index()).toArray(),
+                clr.orderId(), apacheId);
+        for (int i = 0; i < clr.count(); i++) {
+            lockerService.updatePackageId(apacheId, lockers[i].index(), clr.packageId()[i]);
+        }
+
         return new LockersReservation(deadline, clr.count(), clr.packageId(),
                 IntStream.range(0, clr.count()).map(i -> lockers[i].index()).toArray());
+    }
+
+    /**
+     * Returns the secret code for an existing order after verifying that the apache
+     * exists.
+     *
+     * @param apacheId ID of the apache.
+     * @param orderId  ID of the order.
+     * @return Secret code associated with the order.
+     * @throws NotFoundException If the order does not exist.
+     */
+    public String getSecretCode(String apacheId, String orderId) {
+        logger.info("Getting secret code for order {} in apache {}", orderId, apacheId);
+
+        Apache apache = apacheService.findById(apacheId); // to make sure the apache exists
+        if (!orderService.orderExists(orderId)) {
+            throw new NotFoundException("Order with id " + orderId + " does not exist");
+        }
+
+        return orderService.getOrder(orderId).secretCode();
+    }
+
+    /**
+     * Returns the deadline for an existing order after verifying that the apache
+     * exists.
+     *
+     * @param apacheId ID of the apache.
+     * @param orderId  ID of the order.
+     * @return Deadline associated with the order.
+     * @throws NotFoundException If the order does not exist.
+     */
+    public ZonedDateTime getDeadline(String apacheId, String orderId) {
+        logger.info("Getting deadline for order {} in apache {}", orderId, apacheId);
+
+        Apache apache = apacheService.findById(apacheId); // to make sure the apache exists
+        if (!orderService.orderExists(orderId)) {
+            throw new NotFoundException("Order with id " + orderId + " does not exist");
+        }
+
+        return orderService.getOrder(orderId).deadline();
     }
 }

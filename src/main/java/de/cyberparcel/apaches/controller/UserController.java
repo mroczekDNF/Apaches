@@ -1,5 +1,6 @@
 package de.cyberparcel.apaches.controller;
 
+import java.time.ZonedDateTime;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -12,9 +13,12 @@ import org.springframework.web.bind.annotation.*;
 
 import de.cyberparcel.apaches.dto.LockerAssignmentResponse;
 import de.cyberparcel.apaches.dto.OrderDeadlinesResponse;
+import de.cyberparcel.apaches.dto.OrderRequest;
 import de.cyberparcel.apaches.dto.PackageRequest;
 import de.cyberparcel.apaches.dto.ReservationRequest;
 import de.cyberparcel.apaches.dto.ReservationResponse;
+import de.cyberparcel.apaches.dto.SecretCodeDto;
+import de.cyberparcel.apaches.dto.UserReceiveCodeResponse;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
 import de.cyberparcel.apaches.model.LockersReservation;
@@ -141,8 +145,19 @@ public class UserController {
     }
 
     @PostMapping("/v1/u/apaches/{id}/codes")
-    public String receiveCode(@PathVariable String id) {
-        return "Not yet";
+    public ResponseEntity<?> receiveCode(@PathVariable String id, @RequestBody OrderRequest request) {
+        logger.info("Received code request for Apache with ID = {}: {}", id, request);
+
+        if (request.orderId() == null) {
+            throw new BadRequestException("order_id is required");
+        }
+
+        String code = userService.getSecretCode(id, request.orderId());
+        ZonedDateTime deadline = userService.getDeadline(id, request.orderId());
+        logger.info("Returning code: {}", code);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new UserReceiveCodeResponse(new SecretCodeDto(code), new OrderDeadlinesResponse(deadline)));
     }
 
     @PostMapping("/v1/u/apaches/{id}/incoming")

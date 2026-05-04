@@ -1,16 +1,23 @@
 package de.cyberparcel.apaches.service;
 
 import java.util.List;
+import java.util.concurrent.locks.Lock;
 
 import org.springframework.stereotype.Service;
 
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.exceptions.ConflictException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
+import de.cyberparcel.apaches.repository.LockerRepository;
 
 @Service
 public class LockerService {
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(LockerService.class);
+    private final LockerRepository lockerRepository;
+
+    public LockerService(LockerRepository lockerRepository) {
+        this.lockerRepository = lockerRepository;
+    }
 
     /**
      * Reserves lockers for the given order. The lockers are reserved in the order
@@ -67,5 +74,10 @@ public class LockerService {
             }
         }
         return lockers;
+    }
+
+    public void updatePackageId(String apacheId, int lockerIndex, String packageId) {
+        logger.info("Updating locker with Apache ID: {} and index: {} to set package ID: {}", apacheId, lockerIndex, packageId);
+        lockerRepository.updatePackageId(apacheId, lockerIndex, packageId);
     }
 }

@@ -6,7 +6,7 @@
 openapi: 3.0.3
 info:
   title: CyberParcel Apache API
-  version: 0.2.0
+  version: 0.3.0
   description: API for managing Apaches.
 
 servers:
@@ -670,13 +670,13 @@ components:
 
     OrderDeadlinesResponse:
       type: object
-      required: [ pickup_deadline ]
+      required: [ deadline ]
       properties:
-        pickup_deadline:
+        deadline:
           type: string
           format: date-time
           description: The final deadline by which the user must collect the package from
-            the locker.
+            the locker or must deliver the package to the locker, depending on the order type.
 
     OrderRequest:
       type: object

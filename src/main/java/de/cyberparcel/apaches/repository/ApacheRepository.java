@@ -19,9 +19,11 @@ import de.cyberparcel.apaches.entity.WorkingHoursModel;
 public class ApacheRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final LockerRepository lockerRepository;
 
-    public ApacheRepository(JdbcTemplate jdbcTemplate) {
+    public ApacheRepository(JdbcTemplate jdbcTemplate, LockerRepository lockerRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.lockerRepository = lockerRepository;
     }
 
     /**
@@ -65,21 +67,7 @@ public class ApacheRepository {
 
         // Insert lockers
         if (apache.lockers() != null && !apache.lockers().isEmpty()) {
-            String insertLockersSql = """
-                    INSERT INTO lockers (apache_id, indx, width_mm, height_mm, depth_mm, accessibility, package_id)
-                    VALUES (?, ?, ?, ?, ?, ?, NULL)
-                    """;
-
-            for (Locker locker : apache.lockers()) {
-                jdbcTemplate.update(
-                        insertLockersSql,
-                        apache.id(),
-                        locker.index(),
-                        locker.widthMm(),
-                        locker.heightMm(),
-                        locker.depthMm(),
-                        locker.accessibility().name());
-            }
+            lockerRepository.save(apache.lockers());
         }
 
         return apache.id();
