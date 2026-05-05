@@ -29,9 +29,9 @@ public class OrderRepository {
     public void save(Order order) {
         logger.info("Saving order {}to the database", order);
         jdbcTemplate.update(
-                "INSERT INTO orders (id, type, status, deadline) VALUES (?, ?, ?, ?)",
-                order.id(), order.type().name(), order.status().name(), 
-                order.deadline() != null ? Timestamp.from(order.deadline().toInstant()) : null);
+                "INSERT INTO orders (id, type, status, deadline, secret_code) VALUES (?, ?, ?, ?, ?)",
+                order.id(), order.type().name(), order.status().name(),
+                order.deadline() != null ? Timestamp.from(order.deadline().toInstant()) : null, order.secretCode());
     }
 
     // Written with LLM assistance
@@ -54,5 +54,12 @@ public class OrderRepository {
                 Integer.class,
                 orderId);
         return count != null && count > 0;
+    }
+
+    public void updateStatus(String orderId, OrderStatus status) {
+        logger.info("Updating status of order with id {} to {}", orderId, status);
+        jdbcTemplate.update(
+                "UPDATE orders SET status = ? WHERE id = ?",
+                status.name(), orderId);
     }
 }

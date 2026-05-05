@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.cyberparcel.apaches.entity.Accessibility;
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.entity.Package;   
 
@@ -61,6 +62,34 @@ public class LockerRepository {
                 """;
 
         jdbcTemplate.update(updateLockerSql, packageId, apacheId, lockerIndex);
+    }
+
+    public List<Locker> getLockersForOrder(String apacheId, String orderId) {
+        logger.info("Getting lockers for order {} in apache {}", orderId, apacheId);
+        String getLockersSql = """
+                SELECT *
+                FROM lockers
+                WHERE apache_id = ? AND package_id IN (
+                    SELECT p.id
+                    FROM packages p
+                    WHERE p.order_id = ?
+                )
+                """;
+
+        return jdbcTemplate.query(
+                getLockersSql,
+                (rs, rowNum) -> new Locker(
+                        rs.getString("apache_id"),
+                        rs.getInt("indx"),
+                        rs.getInt("width_mm"),
+                        rs.getInt("height_mm"),
+                        rs.getInt("depth_mm"),
+                        Accessibility.valueOf(rs.getString("accessibility")),
+                        rs.getString("package_id")
+                ),
+                apacheId,
+                orderId
+        );
     }
 }
 

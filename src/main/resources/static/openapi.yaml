@@ -1,12 +1,12 @@
 # NOTE:
 # The original, certainly-up-to-date contract is in:
 #    team4/apaches/src/main/resources/statis/openapi.yaml
-# You should definitely use that one            (^^^^^^^^^^^^) for reference.
+# You should definitely use that one        (^^^^^^^^^^^^) for reference.
 
 openapi: 3.0.3
 info:
   title: CyberParcel Apache API
-  version: 0.3.0
+  version: 0.4.0
   description: API for managing Apaches.
 
 servers:
@@ -130,9 +130,9 @@ paths:
       - $ref: "#/components/parameters/ApacheId"
     post:
       summary: >
-        Following POST /package-delivery, declare the order to be delivered. The system
-        creates a secret code for this order that is required for the user to
-        open the lockers, and sets the pickup and return deadlines.
+        Following POST /package-delivery, declare the order to be delivered. The
+        system creates a secret code for this order that is required for the
+        user to open the lockers, and sets the pickup and return deadlines.
       requestBody:
         required: true
         content:
@@ -152,14 +152,14 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-  
+
   /v1/c/apaches/{id}/package-pickup:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
     post:
       summary: >
-        The courier picks up outgoing packages of an order.
-        The system opens the associated lockers.
+        The courier picks up outgoing packages of an order. The system opens the
+        associated lockers.
       requestBody:
         required: true
         content:
@@ -177,7 +177,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-
 
   /v1/c/apaches/{id}/lockers:
     parameters:
@@ -234,9 +233,8 @@ paths:
       - $ref: "#/components/parameters/ApacheId"
     post:
       summary: Reserve space for a package to be received by the user.
-      description: 
-        The user selects an Apache and provides incoming package details to reserve 
-        lockers of appropriate sizes.
+      description: The user selects an Apache and provides incoming package details to
+        reserve lockers of appropriate sizes.
       requestBody:
         required: true
         content:
@@ -264,9 +262,8 @@ paths:
       - $ref: "#/components/parameters/ApacheId"
     post:
       summary: Reserve space for a package to be picked up.
-      description: 
-        The user selects an Apache and provides outgoing package details to reserve 
-        lockers of appropriate sizes.
+      description: The user selects an Apache and provides outgoing package details to
+        reserve lockers of appropriate sizes.
       requestBody:
         required: true
         content:
@@ -295,8 +292,8 @@ paths:
     post:
       summary: >
         The system sends this user the secret code necessary to open the lockers
-        associated with the order, along with the deadlines to pickup / send a package.
-        Used both for incoming and outgoing packages.
+        associated with the order, along with the deadlines to pickup / send a
+        package. Used both for incoming and outgoing packages.
       requestBody:
         required: true
         content:
@@ -332,12 +329,7 @@ paths:
       responses:
         "200":
           description: OK - Returns indices of the lockers opened.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: integer
+          $ref: "#/components/schemas/OpenLockersResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -348,14 +340,13 @@ paths:
           $ref: "#/components/responses/NotFound"
         "410":
           $ref: "#/components/responses/Gone"
-  
+
   /v1/u/apaches/{id}/outgoing:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
     post:
-      summary: 
-        The system opens all of the associated lockers so that the user can put their
-        packages in them.
+      summary: The system opens all of the associated lockers so that the user can put
+        their packages in them.
       requestBody:
         required: true
         content:
@@ -365,12 +356,7 @@ paths:
       responses:
         "200":
           description: OK - Returns indices of the lockers opened.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: integer
+          $ref: "#/components/schemas/OpenLockersResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -423,7 +409,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-  
+
   /v1/a/apaches/{id}/lockers/{index}/auto-close:
     parameters:
       - $ref: "#/components/parameters/ApacheId"
@@ -631,9 +617,9 @@ components:
 
     LockerOperationRequest:
       type: object
-      required: [operation]
+      required: [ operation ]
       properties:
-        operation: 
+        operation:
           type: string
           enum:
             - OPEN
@@ -668,6 +654,12 @@ components:
             - TOP
         is_occupied: { type: boolean }
 
+    OpenLockersResponse:
+      type: object
+      required: [ indices ]
+      properties:
+        indices: { type: array, items: { type: integer } }
+
     OrderDeadlinesResponse:
       type: object
       required: [ deadline ]
@@ -676,14 +668,15 @@ components:
           type: string
           format: date-time
           description: The final deadline by which the user must collect the package from
-            the locker or must deliver the package to the locker, depending on the order type.
+            the locker or must deliver the package to the locker, depending on
+            the order type.
 
     OrderRequest:
       type: object
       required: [ order_id ]
       properties:
         order_id: { type: string }
-        
+
     PackageRequest:
       type: object
       properties:

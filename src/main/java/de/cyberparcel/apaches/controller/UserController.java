@@ -1,6 +1,7 @@
 package de.cyberparcel.apaches.controller;
 
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -11,10 +12,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.dto.LockerAssignmentResponse;
+import de.cyberparcel.apaches.dto.OpenLockersResponse;
 import de.cyberparcel.apaches.dto.OrderDeadlinesResponse;
 import de.cyberparcel.apaches.dto.OrderRequest;
 import de.cyberparcel.apaches.dto.PackageRequest;
+import de.cyberparcel.apaches.dto.PickupOrSendRequest;
 import de.cyberparcel.apaches.dto.ReservationRequest;
 import de.cyberparcel.apaches.dto.ReservationResponse;
 import de.cyberparcel.apaches.dto.SecretCodeDto;
@@ -161,12 +165,25 @@ public class UserController {
     }
 
     @PostMapping("/v1/u/apaches/{id}/incoming")
-    public String receiveIncomingOrder(@PathVariable String id) {
-        return "Not yet";
+    public ResponseEntity<?> receiveIncomingOrder(@PathVariable String id, @RequestBody PickupOrSendRequest request) {
+        logger.info("Received incoming order for Apache with ID = {}: {}", id, request);
+
+        if (request.orderId() == null) {
+            throw new BadRequestException("order_id is required");
+        }
+        if (request.secretCode() == null) {
+            throw new BadRequestException("secret_code is required");
+        }
+
+        List<Locker> lockers = userService.receiveIncomingOrder(id, request.orderId(), request.secretCode().code());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new OpenLockersResponse(lockers.stream().map(Locker::index).collect(Collectors.toList())));
     }
 
     @PostMapping("/v1/u/apaches/{id}/outgoing")
-    public String deliverIncomingOrder(@PathVariable String id) {
+    public String receiveOutgoingOrder(@PathVariable String id, @RequestBody PickupOrSendRequest request) {
+        logger.info("Received outgoing order for Apache with ID = {}: {}", id, request);
         return "Not yet";
     }
 

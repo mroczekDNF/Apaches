@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.exceptions.ConflictException;
+import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
 import de.cyberparcel.apaches.repository.LockerRepository;
 
@@ -79,5 +80,15 @@ public class LockerService {
     public void updatePackageId(String apacheId, int lockerIndex, String packageId) {
         logger.info("Updating locker with Apache ID: {} and index: {} to set package ID: {}", apacheId, lockerIndex, packageId);
         lockerRepository.updatePackageId(apacheId, lockerIndex, packageId);
+    }
+
+    public List<Locker> getLockersForOrder(String apacheId, String orderId) {
+        logger.info("Getting lockers for order {} in apache {}", orderId, apacheId);
+        return lockerRepository.getLockersForOrder(apacheId, orderId);
+    }
+
+    public void openLockers(List<Locker> lockers) {
+        logger.info("Opening lockers: {}", lockers);
+        // TODO: send a request to the apache controller to open the lockers. or smth else idrk.
     }
 }

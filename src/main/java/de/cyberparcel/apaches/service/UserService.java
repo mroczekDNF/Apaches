@@ -2,6 +2,7 @@ package de.cyberparcel.apaches.service;
 
 import java.time.Clock;
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.stream.IntStream;
 
 import org.slf4j.Logger;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Locker;
+import de.cyberparcel.apaches.entity.Order;
+import de.cyberparcel.apaches.entity.OrderStatus;
 import de.cyberparcel.apaches.exceptions.ConflictException;
 import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
@@ -158,5 +161,49 @@ public class UserService {
         }
 
         return orderService.getOrder(orderId).deadline();
+    }
+
+    /**
+     * Opens lockers for an incoming order after verifying the apache, order
+     * existence,
+     * and secret code. At the same time clears package_id from the lockers in the
+     * database, so they become available for future reservations.
+     *
+     * @param apacheId   ID of the apache.
+     * @param orderId    ID of the order.
+     * @param secretCode Secret code to verify the order.
+     * @return List of opened lockers associated with the order.
+     * @throws NotFoundException If the apache or order does not exist.
+     * @throws ConflictException If the provided secret code is incorrect.
+     * @throws ConfictException  If there is an issue with opening the lockers
+     *                           (e.g., lockers are already open or package_id
+     *                           cannot be cleared).
+     */
+    public List<Locker> receiveIncomingOrder(String apacheId, String orderId, String secretCode) {
+        logger.info("Receiving incoming order {} in apache {}", orderId, apacheId);
+
+        Apache apache = apacheService.findById(apacheId); // to make sure the apache exists
+        if (!orderService.orderExists(orderId)) {
+            throw new NotFoundException("Order with id " + orderId + " does not exist");
+        }
+
+        Order order = orderService.getOrder(orderId);
+        if (order.type() != OrderType.INCOMING) {
+            throw new ConflictException("Order with id " + orderId + " is not an incoming order");
+        }
+        if (order.status() != OrderStatus.WAITING_IN_APACHE) 
+        {
+            throw new ConflictException("Order with id " + orderId + " is not waiting in apache");
+        }
+
+        if (!order.secretCode().equals(secretCode)) {
+            throw new ConflictException("Provided secret code is incorrect");
+        }
+
+        List<Locker> lockers = lockerService.getLockersForOrder(apacheId, orderId);
+        lockerService.openLockers(lockers);
+        orderService.unassignPackagesFromLockers(lockers);
+        orderService.setOrderStatus(orderId, OrderStatus.PICKED_UP_BY_USER);
+        return lockers;
     }
 }
