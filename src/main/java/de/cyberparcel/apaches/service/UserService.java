@@ -206,4 +206,46 @@ public class UserService {
         orderService.setOrderStatus(orderId, OrderStatus.PICKED_UP_BY_USER);
         return lockers;
     }
+
+    /**
+     * Opens lockers for an outgoing order after verifying the apache, order
+     * existence, and secret code. At the same time clears package_id from the
+     * lockers in the database, so they become available for future reservations.
+     *
+     * @param apacheId   ID of the apache.
+     * @param orderId    ID of the order.
+     * @param secretCode Secret code to verify the order.
+     * @return List of opened lockers associated with the order.
+     * @throws NotFoundException If the apache or order does not exist.
+     * @throws ConflictException If the provided secret code is incorrect or the
+     *                           order is not an outgoing order or is not going to apache.
+     * @throws ConfictException  If there is an issue with opening the lockers
+     */
+    public List<Locker> receiveOutgoingOrder(String apacheId, String orderId, String secretCode) {
+        logger.info("Receiving outgoing order {} in apache {}", orderId, apacheId);
+
+        Apache apache = apacheService.findById(apacheId); // to make sure the apache exists
+        if (!orderService.orderExists(orderId)) {
+            throw new NotFoundException("Order with id " + orderId + " does not exist");
+        }
+
+        Order order = orderService.getOrder(orderId);
+        if (order.type() != OrderType.OUTGOING) {
+            throw new ConflictException("Order with id " + orderId + " is not an outgoing order");
+        }
+        if (order.status() != OrderStatus.GOING_TO_APACHE) 
+        {
+            throw new ConflictException("Order with id " + orderId + " is not going to apache");
+        }
+
+        if (!order.secretCode().equals(secretCode)) {
+            throw new ConflictException("Provided secret code is incorrect");
+        }
+
+        List<Locker> lockers = lockerService.getLockersForOrder(apacheId, orderId);
+        lockerService.openLockers(lockers);
+        orderService.unassignPackagesFromLockers(lockers);
+        orderService.setOrderStatus(orderId, OrderStatus.WAITING_IN_APACHE);
+        return lockers;
+    }
 }

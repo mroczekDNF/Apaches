@@ -1,6 +1,7 @@
 package de.cyberparcel.apaches.repository;
 
 import java.sql.Timestamp;
+import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 
 import org.slf4j.Logger;
@@ -31,7 +32,7 @@ public class OrderRepository {
         jdbcTemplate.update(
                 "INSERT INTO orders (id, type, status, deadline, secret_code) VALUES (?, ?, ?, ?, ?)",
                 order.id(), order.type().name(), order.status().name(),
-                order.deadline() != null ? Timestamp.from(order.deadline().toInstant()) : null, order.secretCode());
+                order.deadline() != null ? order.deadline().toOffsetDateTime() : null, order.secretCode());
     }
 
     // Written with LLM assistance
@@ -42,7 +43,9 @@ public class OrderRepository {
                         rs.getString("id"),
                         OrderType.valueOf(rs.getString("type")),
                         OrderStatus.valueOf(rs.getString("status")),
-                        rs.getString("deadline") != null ? ZonedDateTime.parse(rs.getString("deadline")) : null,
+                        rs.getString("deadline") != null
+                                ? rs.getObject("deadline", OffsetDateTime.class).toZonedDateTime()
+                                : null,
                         rs.getString("secret_code")),
                 orderId);
     }

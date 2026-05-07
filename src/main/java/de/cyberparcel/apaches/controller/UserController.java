@@ -182,9 +182,20 @@ public class UserController {
     }
 
     @PostMapping("/v1/u/apaches/{id}/outgoing")
-    public String receiveOutgoingOrder(@PathVariable String id, @RequestBody PickupOrSendRequest request) {
+    public ResponseEntity<?> receiveOutgoingOrder(@PathVariable String id, @RequestBody PickupOrSendRequest request) {
         logger.info("Received outgoing order for Apache with ID = {}: {}", id, request);
-        return "Not yet";
+
+        if (request.orderId() == null) {
+            throw new BadRequestException("order_id is required");
+        }
+        if (request.secretCode() == null) {
+            throw new BadRequestException("secret_code is required");
+        }
+
+        List<Locker> lockers = userService.receiveOutgoingOrder(id, request.orderId(), request.secretCode().code());
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(new OpenLockersResponse(lockers.stream().map(Locker::index).collect(Collectors.toList())));
     }
 
     @PostMapping("/v1/u/apaches/{id}/reports")
