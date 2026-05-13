@@ -28,7 +28,6 @@ public class PackageRepository {
      *
      * @param p Package to save.
      */
-    @Transactional
     public void save(Package p) {
         logger.info("Saving package with ID = {} and order ID = {} to the database", p.id(), p.orderId());
         if (existsById(p.id())) {

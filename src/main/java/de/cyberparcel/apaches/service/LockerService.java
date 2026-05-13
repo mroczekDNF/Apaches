@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.concurrent.locks.Lock;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.exceptions.ConflictException;
@@ -75,13 +76,6 @@ public class LockerService {
             }
         }
         return lockers;
-    }
-
-    public void cancelLockers(List<Locker> lockers) {
-        logger.info("Cancelling lockers: {}", lockers);
-        for (Locker locker : lockers) {
-            lockerRepository.updatePackageId(locker.apacheId(), locker.index(), null);
-        }
     }
 
     public void updatePackageId(String apacheId, int lockerIndex, String packageId) {

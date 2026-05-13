@@ -8,6 +8,7 @@ import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Locker;
@@ -81,6 +82,7 @@ public class UserService {
      *                             in this apache.
      * @return Reservation.
      */
+    @Transactional
     public LockersReservation reserveLockers(String apacheId, CreateLockersReservation clr,
             OrderType type) {
         Apache apache = apacheService.findById(apacheId);
@@ -179,6 +181,7 @@ public class UserService {
      *                           (e.g., lockers are already open or package_id
      *                           cannot be cleared).
      */
+    @Transactional
     public List<Locker> receiveIncomingOrder(String apacheId, String orderId, String secretCode) {
         logger.info("Receiving incoming order {} in apache {}", orderId, apacheId);
 
@@ -221,6 +224,7 @@ public class UserService {
      *                           apache.
      * @throws ConfictException  If there is an issue with opening the lockers
      */
+    @Transactional
     public List<Locker> receiveOutgoingOrder(String apacheId, String orderId, String secretCode) {
         logger.info("Receiving outgoing order {} in apache {}", orderId, apacheId);
 
@@ -248,6 +252,7 @@ public class UserService {
         return lockers;
     }
 
+    @Transactional
     public void cancelIncomingOrder(String apacheId, String orderId) {
         logger.info("Cancelling incoming order {} in apache {}", orderId, apacheId);
 
@@ -270,6 +275,7 @@ public class UserService {
         orderService.deleteOrder(orderId);
     }
 
+    @Transactional
     public void cancelOutgoingOrder(String apacheId, String orderId) {
         logger.info("Cancelling outgoing order {} in apache {}", orderId, apacheId);
 

@@ -33,7 +33,6 @@ public class ApacheRepository {
      *               hours
      * @return the ID of the saved Apache
      */
-    @Transactional
     public String save(Apache apache) {
         // Insert Apache
         String insertApacheSql = """

@@ -26,7 +26,6 @@ public class OrderRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @Transactional
     public void save(Order order) {
         logger.info("Saving order {}to the database", order);
         jdbcTemplate.update(

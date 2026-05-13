@@ -7,6 +7,7 @@ import de.cyberparcel.apaches.repository.ApacheRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,7 +26,7 @@ public class ApacheService {
      * @return ID of the registered Apache
      * @throws ConflictException if Apache with the same ID already exists
      */
-
+    @Transactional
     public String registerApache(Apache apache) {
         logger.info("Registering Apache with ID: {} and location: {}", apache.id(), apache.location());
         

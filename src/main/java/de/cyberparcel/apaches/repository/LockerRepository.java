@@ -27,7 +27,6 @@ public class LockerRepository {
      *
      * @param lockers the list of Locker objects to be persisted
      */
-    @Transactional
     public void save(List<Locker> lockers) {
         String insertLockersSql = """
                 INSERT INTO lockers (apache_id, indx, width_mm, height_mm, depth_mm, accessibility, package_id)
