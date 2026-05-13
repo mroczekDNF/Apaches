@@ -14,7 +14,6 @@ import de.cyberparcel.apaches.repository.PackageRepository;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@ActiveProfiles("test")
 @DisplayName("PackageService Tests")
 @Transactional
 class PackageServiceTest {
