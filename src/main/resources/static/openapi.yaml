@@ -1,12 +1,12 @@
 # NOTE:
 # The original, certainly-up-to-date contract is in:
-#    team4/apaches/src/main/resources/statis/openapi.yaml
+#    team4/apaches/src/main/resources/static/openapi.yaml
 # You should definitely use that one        (^^^^^^^^^^^^) for reference.
 
 openapi: 3.0.3
 info:
   title: CyberParcel Apache API
-  version: 0.4.0
+  version: 0.4.1
   description: API for managing Apaches.
 
 servers:
@@ -256,6 +256,25 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+    delete:
+      summary: Cancel a reservation for incoming packages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "204":
+          description: No Content - Reservation cancelled.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
 
   /v1/u/apaches/{id}/outgoing-reservations:
     parameters:
@@ -285,7 +304,26 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-
+    delete:
+      summary: Cancel a reservation for outgoing packages.
+      requestBody:
+        required: true
+        content:          
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "204":
+          description: No Content - Reservation cancelled.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+  
   /v1/u/apaches/{id}/codes:
     parameters:
       - $ref: "#/components/parameters/ApacheId"

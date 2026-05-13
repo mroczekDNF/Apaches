@@ -52,4 +52,8 @@ public class OrderService {
     public void setOrderStatus(String orderId, OrderStatus status) {
         orderRepository.updateStatus(orderId, status);
     }
+
+    public void deleteOrder(String orderId) {
+        orderRepository.deleteById(orderId);
+    }
 }

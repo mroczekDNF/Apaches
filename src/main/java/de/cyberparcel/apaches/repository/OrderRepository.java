@@ -65,4 +65,11 @@ public class OrderRepository {
                 "UPDATE orders SET status = ? WHERE id = ?",
                 status.name(), orderId);
     }
+    
+    public void deleteById(String orderId) {
+        logger.info("Deleting order with id {} from the database", orderId);
+        jdbcTemplate.update(
+                "DELETE FROM orders WHERE id = ?",
+                orderId);
+    }
 }

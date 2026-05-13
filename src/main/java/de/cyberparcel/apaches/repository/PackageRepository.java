@@ -37,4 +37,14 @@ public class PackageRepository {
         }
         jdbcTemplate.update("INSERT INTO packages (id, order_id) VALUES (?, ?)", p.id(), p.orderId());
     }
+
+    public void deleteById(String packageId) {
+        logger.info("Deleting package with ID = {} from the database", packageId);
+        jdbcTemplate.update("DELETE FROM packages WHERE id = ?", packageId);
+    }
+
+    public void deleteByOrderId(String orderId) {
+        logger.info("Deleting packages for order with ID = {} from the database", orderId);
+        jdbcTemplate.update("DELETE FROM packages WHERE order_id = ?", orderId);
+    }
 }

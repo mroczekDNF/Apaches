@@ -95,6 +95,20 @@ public class UserController {
                 .body(res);
     }
 
+    @DeleteMapping("/v1/u/apaches/{id}/incoming-reservations")
+    public ResponseEntity<?> cancelIncomingReservation(@PathVariable String id, @RequestBody OrderRequest request) {
+        logger.info("Received incoming reservation cancellation request for Apache with ID = {}: {}", id, request);
+
+        if (request.orderId() == null) {
+            throw new BadRequestException("order_id is required");
+        }
+
+        userService.cancelIncomingOrder(id, request.orderId());
+        return ResponseEntity
+                .status(HttpStatus.NO_CONTENT)
+                .build();
+    }
+
     @PostMapping("/v1/u/apaches/{id}/outgoing-reservations")
     public ResponseEntity<?> makeOutgoingReservation(@PathVariable String id, @RequestBody ReservationRequest request) {
         logger.info("Received outgoing reservation request for Apache with ID = {}: {}", id, request);
@@ -146,6 +160,20 @@ public class UserController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(res);
+    }
+
+    @DeleteMapping("/v1/u/apaches/{id}/outgoing-reservations")
+    public ResponseEntity<?> cancelOutgoingReservation(@PathVariable String id, @RequestBody OrderRequest request) {
+        logger.info("Received outgoing reservation cancellation request for Apache with ID = {}: {}", id, request);
+
+        if (request.orderId() == null) {
+            throw new BadRequestException("order_id is required");
+        }
+
+        userService.cancelOutgoingOrder(id, request.orderId());
+        return ResponseEntity
+                .status(HttpStatus.NO_CONTENT)
+                .build();
     }
 
     @PostMapping("/v1/u/apaches/{id}/codes")

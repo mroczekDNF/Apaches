@@ -18,4 +18,9 @@ public class PackageService {
         logger.info("Adding package with ID: {} and order ID: {} to the database", p.id(), p.orderId());
         packageRepository.save(p);
     }
+
+    public void deletePackagesForOrder(String orderId) {
+        logger.info("Deleting packages for order with ID: {}", orderId);
+        packageRepository.deleteByOrderId(orderId);
+    }
 }

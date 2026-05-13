@@ -77,6 +77,13 @@ public class LockerService {
         return lockers;
     }
 
+    public void cancelLockers(List<Locker> lockers) {
+        logger.info("Cancelling lockers: {}", lockers);
+        for (Locker locker : lockers) {
+            lockerRepository.updatePackageId(locker.apacheId(), locker.index(), null);
+        }
+    }
+
     public void updatePackageId(String apacheId, int lockerIndex, String packageId) {
         logger.info("Updating locker with Apache ID: {} and index: {} to set package ID: {}", apacheId, lockerIndex, packageId);
         lockerRepository.updatePackageId(apacheId, lockerIndex, packageId);
