@@ -16,7 +16,7 @@ public class SecurityConfig {
                 .requestMatchers("/v1/a/**").hasRole("Apache")
                 .requestMatchers("/v1/u/**").hasRole("Customer")
                 .requestMatchers("/v1/c/**").hasRole("Courier")
-                .requestMatchers("/v1/apaches/**", "/v1/apaches").hasRole("ApacheManage")
+                .requestMatchers("/v1/apaches/**", "/v1/apaches").hasRole("ApacheManager")
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
