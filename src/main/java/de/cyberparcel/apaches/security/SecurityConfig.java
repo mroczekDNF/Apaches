@@ -13,9 +13,10 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/actuator", "/actuator/**").permitAll()
-                .requestMatchers("/v1/a/**").hasRole("ApacheManager")
-                .requestMatchers("/v1/u/**").hasRole("customer")
-                .requestMatchers("/v1/c/**").hasRole("courier")
+                .requestMatchers("/v1/a/**").hasRole("Apache")
+                .requestMatchers("/v1/u/**").hasRole("Customer")
+                .requestMatchers("/v1/c/**").hasRole("Courier")
+                .requestMatchers("/v1/apaches/**", "/v1/apaches").hasRole("ApacheManage")
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
