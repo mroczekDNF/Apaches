@@ -1,12 +1,17 @@
 package de.cyberparcel.apaches.controller;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import de.cyberparcel.apaches.dto.DeliveryRequest;
+import de.cyberparcel.apaches.dto.IssueResponse;
 import de.cyberparcel.apaches.dto.LockerAssignmentResponse;
+import de.cyberparcel.apaches.dto.OrderDeadlinesResponse;
 import de.cyberparcel.apaches.dto.OrderRequest;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.service.CourierService;
@@ -27,9 +32,26 @@ public class CourierController {
      * The system opens the returned lockers.
      */
     @PostMapping("/{id}")
-    public String requestLockers(@PathVariable String id) {
-        // TODO: implement
-        return "Not yet";
+    public ResponseEntity<List<LockerAssignmentResponse>> requestLockers(
+            @PathVariable String id,
+            @RequestBody DeliveryRequest deliveryRequest) {
+        
+        if (id == null || id.isEmpty()) {
+            throw new BadRequestException("Apache ID is required");
+        }
+        
+        if (deliveryRequest == null || deliveryRequest.orderId() == null || deliveryRequest.orderId().isEmpty()) {
+            throw new BadRequestException("Order ID is required");
+        }
+        
+        if (deliveryRequest.packages() == null || deliveryRequest.packages().isEmpty()) {
+            throw new BadRequestException("Packages list is required");
+        }
+        
+        List<LockerAssignmentResponse> lockers = courierService.requestLockers(id, deliveryRequest);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(lockers);
     }
 
     /**
@@ -38,7 +60,10 @@ public class CourierController {
      * open the lockers, and sets the pickup and return deadlines.
      */
     @PatchMapping("/{id}")
-    public String declareOrderDelivered(@PathVariable String id, @RequestBody OrderRequest orderRequest) {
+    public ResponseEntity<OrderDeadlinesResponse> declareOrderDelivered(
+            @PathVariable String id,
+            @RequestBody OrderRequest orderRequest) {
+        
         if (id == null || id.isEmpty()) {
             throw new BadRequestException("Apache ID is required");
         }
@@ -47,16 +72,20 @@ public class CourierController {
             throw new BadRequestException("Order ID is required");
         }
 
-        courierService.declareOrderDelivered(id);
-        
-        return "Not yet";
+        OrderDeadlinesResponse response = courierService.declareOrderDelivered(id, orderRequest);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(response);
     }
 
     /**
      * Force opens lockers to handle uncollected packages or delivery exceptions.
      */
     @PostMapping("/{id}/lockers")
-    public List<LockerAssignmentResponse> forceOpenLockers(@PathVariable String id, @RequestBody OrderRequest orderRequest) {
+    public ResponseEntity<List<LockerAssignmentResponse>> forceOpenLockers(
+            @PathVariable String id,
+            @RequestBody OrderRequest orderRequest) {
+        
         if (id == null || id.isEmpty()) {
             throw new BadRequestException("Apache ID is required");
         }
@@ -65,15 +94,31 @@ public class CourierController {
             throw new BadRequestException("Order ID is required");
         }
         
-        return courierService.forceOpenLockers(id, orderRequest);
+        List<LockerAssignmentResponse> lockers = courierService.forceOpenLockers(id, orderRequest);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(lockers);
     }
 
     /**
      * Report an issue with the apache.
      */
     @PostMapping("/{id}/reports")
-    public String reportIssue(@PathVariable String id) {
-        // TODO: implement
-        return "Not yet";
+    public ResponseEntity<Void> reportIssue(
+            @PathVariable String id,
+            @RequestBody IssueResponse issueRequest) {
+        
+        if (id == null || id.isEmpty()) {
+            throw new BadRequestException("Apache ID is required");
+        }
+        
+        if (issueRequest == null || issueRequest.description() == null || issueRequest.description().isEmpty()) {
+            throw new BadRequestException("Issue description is required");
+        }
+        
+        courierService.reportIssue(id, issueRequest);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .build();
     }
 }
