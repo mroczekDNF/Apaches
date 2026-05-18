@@ -1,5 +1,7 @@
 package de.cyberparcel.apaches.service;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import de.cyberparcel.apaches.repository.PackageRepository;
@@ -17,6 +19,11 @@ public class PackageService {
     public void addPackage(Package p) {
         logger.info("Adding package with ID: {} and order ID: {} to the database", p.id(), p.orderId());
         packageRepository.save(p);
+    }
+
+    public void addPackages(List<Package> packages) {
+        logger.info("Adding {} packages to the database", packages.size());
+        packageRepository.saveAll(packages);
     }
 
     public void deletePackagesForOrder(String orderId) {

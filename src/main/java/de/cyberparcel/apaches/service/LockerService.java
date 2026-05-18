@@ -83,6 +83,11 @@ public class LockerService {
         lockerRepository.updatePackageId(apacheId, lockerIndex, packageId);
     }
 
+    public void updatePackageIds(String apacheId, int[] lockerIndices, String[] packageIds) {
+        logger.info("Batch updating {} lockers with Apache ID: {}", lockerIndices.length, apacheId);
+        lockerRepository.updatePackageIds(apacheId, lockerIndices, packageIds);
+    }
+
     public List<Locker> getLockersForOrder(String apacheId, String orderId) {
         logger.info("Getting lockers for order {} in apache {}", orderId, apacheId);
         return lockerRepository.getLockersForOrder(apacheId, orderId);

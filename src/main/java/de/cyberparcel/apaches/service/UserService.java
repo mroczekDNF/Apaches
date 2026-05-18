@@ -109,17 +109,19 @@ public class UserService {
         orderService.addOrder(clr.orderId(), type, deadline, secretCode);
 
         logger.info("Adding packages {} to the database for order {}", clr.packageId(), clr.orderId());
-        for (int i = 0; i < clr.count(); i++) {
-            packageService.addPackage(new Package(clr.packageId()[i], clr.orderId()));
-        }
+        List<Package> packagesToAdd = IntStream.range(0, clr.count())
+            .mapToObj(i -> new Package(clr.packageId()[i], clr.orderId()))
+            .toList();
+        packageService.addPackages(packagesToAdd);
 
         logger.info("Assigning packages {} to lockers {} for order {} in apache {}", clr.packageId(),
                 IntStream.range(0, clr.count())
                         .mapToObj(i -> lockers[i].index()).toArray(),
                 clr.orderId(), apacheId);
-        for (int i = 0; i < clr.count(); i++) {
-            lockerService.updatePackageId(apacheId, lockers[i].index(), clr.packageId()[i]);
-        }
+        int[] lockerIndices = IntStream.range(0, clr.count())
+            .map(i -> lockers[i].index())
+            .toArray();
+        lockerService.updatePackageIds(apacheId, lockerIndices, clr.packageId());
 
         return new LockersReservation(deadline, clr.count(), clr.packageId(),
                 IntStream.range(0, clr.count()).map(i -> lockers[i].index()).toArray());

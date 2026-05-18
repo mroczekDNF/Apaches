@@ -1,5 +1,7 @@
 package de.cyberparcel.apaches.repository;
 
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,6 +37,22 @@ public class PackageRepository {
             throw new ConflictException("Package with ID " + p.id() + " already exists");
         }
         jdbcTemplate.update("INSERT INTO packages (id, order_id) VALUES (?, ?)", p.id(), p.orderId());
+    }
+
+    /**
+     * Saves multiple packages to the database in a batch operation.
+     *
+     * @param packages List of packages to save.
+     */
+    public void saveAll(List<Package> packages) {
+        logger.info("Batch saving {} packages to the database", packages.size());
+        
+        String sql = "INSERT INTO packages (id, order_id) VALUES (?, ?)";
+        
+        jdbcTemplate.batchUpdate(sql, packages, packages.size(), (ps, pkg) -> {
+            ps.setString(1, pkg.id());
+            ps.setString(2, pkg.orderId());
+        });
     }
 
     public void deleteById(String packageId) {

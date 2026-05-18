@@ -65,6 +65,13 @@ public class OrderRepository {
                 status.name(), orderId);
     }
     
+    public void updateDeadline(String orderId, ZonedDateTime deadline) {
+        logger.info("Updating deadline of order with id {} to {}", orderId, deadline);
+        jdbcTemplate.update(
+                "UPDATE orders SET deadline = ? WHERE id = ?",
+                deadline != null ? deadline.toOffsetDateTime() : null, orderId);
+    }
+    
     public void deleteById(String orderId) {
         logger.info("Deleting order with id {} from the database", orderId);
         jdbcTemplate.update(
