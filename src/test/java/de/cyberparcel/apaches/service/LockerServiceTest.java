@@ -288,4 +288,65 @@ class LockerServiceTest {
         assertEquals(2, reserved.length);
         assertNotEquals(reserved[0].index(), reserved[1].index());
     }
+
+    @Test
+    @DisplayName("Should update multiple package IDs using batch operation")
+    void testUpdatePackageIds_BatchOperation() {
+        // Given
+        String apacheId = "apache-batch-update";
+        int[] lockerIndices = {0, 1, 2, 3, 4};
+        String[] packageIds = {"pkg-batch-1", "pkg-batch-2", "pkg-batch-3", "pkg-batch-4", "pkg-batch-5"};
+
+        // When & Then - should not throw exception
+        assertDoesNotThrow(() ->
+            lockerService.updatePackageIds(apacheId, lockerIndices, packageIds)
+        );
+    }
+
+    @Test
+    @DisplayName("Should handle large batch update of locker package IDs")
+    void testUpdatePackageIds_LargeBatch() {
+        // Given
+        String apacheId = "apache-large-batch";
+        int[] lockerIndices = new int[50];
+        String[] packageIds = new String[50];
+        
+        for (int i = 0; i < 50; i++) {
+            lockerIndices[i] = i;
+            packageIds[i] = "pkg-large-" + i;
+        }
+
+        // When & Then - should complete without error
+        assertDoesNotThrow(() ->
+            lockerService.updatePackageIds(apacheId, lockerIndices, packageIds)
+        );
+    }
+
+    @Test
+    @DisplayName("Should handle empty arrays in batch update")
+    void testUpdatePackageIds_EmptyArrays() {
+        // Given
+        String apacheId = "apache-empty-batch";
+        int[] lockerIndices = {};
+        String[] packageIds = {};
+
+        // When & Then - should not throw exception
+        assertDoesNotThrow(() ->
+            lockerService.updatePackageIds(apacheId, lockerIndices, packageIds)
+        );
+    }
+
+    @Test
+    @DisplayName("Should update package IDs for consecutive lockers")
+    void testUpdatePackageIds_ConsecutiveLockers() {
+        // Given
+        String apacheId = "apache-consecutive";
+        int[] lockerIndices = {10, 11, 12};
+        String[] packageIds = {"pkg-10", "pkg-11", "pkg-12"};
+
+        // When & Then
+        assertDoesNotThrow(() ->
+            lockerService.updatePackageIds(apacheId, lockerIndices, packageIds)
+        );
+    }
 }

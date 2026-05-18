@@ -1,0 +1,248 @@
+package de.cyberparcel.apaches.service;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import de.cyberparcel.apaches.dto.DeliveryRequest;
+import de.cyberparcel.apaches.dto.DimensionsDto;
+import de.cyberparcel.apaches.dto.LockerAssignmentResponse;
+import de.cyberparcel.apaches.dto.OrderDeadlinesResponse;
+import de.cyberparcel.apaches.dto.OrderRequest;
+import de.cyberparcel.apaches.dto.PackageRequest;
+import de.cyberparcel.apaches.entity.Apache;
+import de.cyberparcel.apaches.entity.Accessibility;
+import de.cyberparcel.apaches.entity.Locker;
+import de.cyberparcel.apaches.entity.Order;
+import de.cyberparcel.apaches.entity.OrderStatus;
+import de.cyberparcel.apaches.entity.WorkingHoursModel;
+import de.cyberparcel.apaches.exceptions.ConflictException;
+import de.cyberparcel.apaches.exceptions.NotFoundException;
+import de.cyberparcel.apaches.model.OrderType;
+import de.cyberparcel.apaches.repository.ApacheRepository;
+import de.cyberparcel.apaches.repository.OrderRepository;
+import de.cyberparcel.apaches.repository.PackageRepository;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest
+@DisplayName("CourierService Tests")
+@ActiveProfiles("test")
+@Transactional
+class CourierServiceTest {
+
+    @Autowired
+    private CourierService courierService;
+
+    @Autowired
+    private ApacheService apacheService;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private PackageRepository packageRepository;
+
+    @Autowired
+    private ApacheRepository apacheRepository;
+
+    private Apache testApache;
+
+    @BeforeEach
+    void setUp() {
+        testApache = new Apache(
+            "apache-courier-test",
+            "Test Location",
+            Accessibility.NONE,
+            WorkingHoursModel.ROUND_THE_CLOCK,
+            null,
+            Arrays.asList(
+                new Locker("apache-courier-test", 0, 300, 400, 500, Accessibility.NONE, null),
+                new Locker("apache-courier-test", 1, 300, 400, 500, Accessibility.NONE, null),
+                new Locker("apache-courier-test", 2, 200, 300, 400, Accessibility.NONE, null)
+            )
+        );
+        apacheService.registerApache(testApache);
+    }
+
+    @Test
+    @DisplayName("Should request lockers and create incoming order with batch operations")
+    void testRequestLockers_BatchOperations() {
+        // Given
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-1", new DimensionsDto(100, 150, 200)),
+            new PackageRequest("pkg-2", new DimensionsDto(100, 150, 200)),
+            new PackageRequest("pkg-3", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest request = new DeliveryRequest("order-batch-1", packages);
+
+        // When
+        List<LockerAssignmentResponse> assignments = courierService.requestLockers(testApache.id(), request);
+
+        // Then
+        assertNotNull(assignments);
+        assertEquals(3, assignments.size());
+        
+        // Verify order was created
+        assertTrue(orderRepository.existsById("order-batch-1"));
+        Order order = orderRepository.findById("order-batch-1");
+        assertEquals(OrderType.INCOMING, order.type());
+        assertEquals(OrderStatus.GOING_TO_APACHE, order.status());
+        assertNull(order.deadline()); // Deadline not set until delivery declared
+        assertNotNull(order.secretCode());
+        
+        // Verify all packages were created (batch operation)
+        assertTrue(packageRepository.existsById("pkg-1"));
+        assertTrue(packageRepository.existsById("pkg-2"));
+        assertTrue(packageRepository.existsById("pkg-3"));
+    }
+
+    @Test
+    @DisplayName("Should throw ConflictException when order already exists")
+    void testRequestLockers_OrderAlreadyExists() {
+        // Given
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-1", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest request = new DeliveryRequest("order-duplicate", packages);
+        
+        courierService.requestLockers(testApache.id(), request);
+
+        // When & Then
+        assertThrows(ConflictException.class, () -> {
+            courierService.requestLockers(testApache.id(), request);
+        });
+    }
+
+    @Test
+    @DisplayName("Should declare order delivered and set deadline")
+    void testDeclareOrderDelivered() {
+        // Given
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-delivered", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest deliveryRequest = new DeliveryRequest("order-delivered", packages);
+        courierService.requestLockers(testApache.id(), deliveryRequest);
+
+        // When
+        OrderRequest orderRequest = new OrderRequest("order-delivered");
+        OrderDeadlinesResponse response = courierService.declareOrderDelivered(testApache.id(), orderRequest);
+
+        // Then
+        assertNotNull(response);
+        assertNotNull(response.deadline());
+        
+        Order order = orderRepository.findById("order-delivered");
+        assertEquals(OrderStatus.WAITING_IN_APACHE, order.status());
+        assertNotNull(order.deadline());
+    }
+
+    @Test
+    @DisplayName("Should throw NotFoundException when declaring non-existent order delivered")
+    void testDeclareOrderDelivered_OrderNotFound() {
+        // When & Then
+        OrderRequest orderRequest = new OrderRequest("non-existent-order");
+        assertThrows(NotFoundException.class, () -> {
+            courierService.declareOrderDelivered(testApache.id(), orderRequest);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw ConflictException when declaring non-incoming order delivered")
+    void testDeclareOrderDelivered_NotIncomingOrder() {
+        // Given - create an outgoing order manually
+        orderRepository.save(new de.cyberparcel.apaches.entity.Order(
+            "order-outgoing",
+            OrderType.OUTGOING,
+            OrderStatus.GOING_TO_APACHE,
+            null,
+            "123456"
+        ));
+
+        // When & Then
+        OrderRequest orderRequest = new OrderRequest("order-outgoing");
+        assertThrows(ConflictException.class, () -> {
+            courierService.declareOrderDelivered(testApache.id(), orderRequest);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw ConflictException when order not in GOING_TO_APACHE status")
+    void testDeclareOrderDelivered_WrongStatus() {
+        // Given
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-wrong-status", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest deliveryRequest = new DeliveryRequest("order-wrong-status", packages);
+        courierService.requestLockers(testApache.id(), deliveryRequest);
+        
+        // Declare it delivered once
+        OrderRequest orderRequest = new OrderRequest("order-wrong-status");
+        courierService.declareOrderDelivered(testApache.id(), orderRequest);
+
+        // When & Then - try to declare it delivered again
+        assertThrows(ConflictException.class, () -> {
+            courierService.declareOrderDelivered(testApache.id(), orderRequest);
+        });
+    }
+
+    @Test
+    @DisplayName("Should force open lockers for existing order")
+    void testForceOpenLockers() {
+        // Given
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-force-open", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest deliveryRequest = new DeliveryRequest("order-force-open", packages);
+        courierService.requestLockers(testApache.id(), deliveryRequest);
+
+        // When
+        OrderRequest orderRequest = new OrderRequest("order-force-open");
+        List<LockerAssignmentResponse> assignments = courierService.forceOpenLockers(testApache.id(), orderRequest);
+
+        // Then
+        assertNotNull(assignments);
+        assertEquals(1, assignments.size());
+        assertEquals("pkg-force-open", assignments.get(0).packageId());
+    }
+
+    @Test
+    @DisplayName("Should throw NotFoundException when force opening lockers for non-existent order")
+    void testForceOpenLockers_OrderNotFound() {
+        // When & Then
+        OrderRequest orderRequest = new OrderRequest("non-existent-order");
+        assertThrows(NotFoundException.class, () -> {
+            courierService.forceOpenLockers(testApache.id(), orderRequest);
+        });
+    }
+
+    @Test
+    @DisplayName("Should handle multiple packages with batch operations efficiently")
+    void testRequestLockers_MultiplePackagesBatch() {
+        // Given - 10 packages
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-batch-1", new DimensionsDto(100, 150, 200)),
+            new PackageRequest("pkg-batch-2", new DimensionsDto(100, 150, 200)),
+            new PackageRequest("pkg-batch-3", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest request = new DeliveryRequest("order-multi-batch", packages);
+
+        // When
+        List<LockerAssignmentResponse> assignments = courierService.requestLockers(testApache.id(), request);
+
+        // Then
+        assertEquals(3, assignments.size());
+        
+        // Verify all packages exist (created via batch)
+        for (int i = 1; i <= 3; i++) {
+            assertTrue(packageRepository.existsById("pkg-batch-" + i));
+        }
+    }
+}
