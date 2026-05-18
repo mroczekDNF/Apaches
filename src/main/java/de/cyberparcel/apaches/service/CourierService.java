@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.cyberparcel.apaches.config.OrderConstants;
 import de.cyberparcel.apaches.dto.DeliveryRequest;
 import de.cyberparcel.apaches.dto.IssueResponse;
 import de.cyberparcel.apaches.dto.LockerAssignmentResponse;
@@ -30,7 +31,6 @@ import de.cyberparcel.apaches.repository.IssueRepository;
 
 @Service
 public class CourierService {
-    private static final int INCOMING_DEADLINE_SHIFT_DAYS = 7;
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(CourierService.class);
     private final LockerService lockerService;
     private final ApacheService apacheService;
@@ -142,7 +142,7 @@ public class CourierService {
             throw new ConflictException("Order with id " + orderRequest.orderId() + " is not going to apache");
         }
         
-        ZonedDateTime deadline = ZonedDateTime.now(clockService).plusDays(INCOMING_DEADLINE_SHIFT_DAYS);
+        ZonedDateTime deadline = ZonedDateTime.now(clockService).plusDays(OrderConstants.INCOMING_DEADLINE_SHIFT_DAYS);
         
         orderService.setOrderDeadline(orderRequest.orderId(), deadline);
         orderService.setOrderStatus(orderRequest.orderId(), OrderStatus.WAITING_IN_APACHE);

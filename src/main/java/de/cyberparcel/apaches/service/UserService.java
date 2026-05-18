@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.cyberparcel.apaches.config.OrderConstants;
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.entity.Order;
@@ -23,8 +24,6 @@ import de.cyberparcel.apaches.entity.Package;
 
 @Service
 public class UserService {
-    private static final int INCOMING_DEADLINE_SHIFT_DAYS = 7;
-    private static final int OUTGOING_DEADLINE_SHIFT_DAYS = 7;
 
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
     private final ApacheService apacheService;
@@ -51,9 +50,9 @@ public class UserService {
      */
     public ZonedDateTime decideDeadline(OrderType type) {
         if (type == OrderType.INCOMING) {
-            return ZonedDateTime.now(clock.getClock()).plusDays(INCOMING_DEADLINE_SHIFT_DAYS);
+            return ZonedDateTime.now(clock.getClock()).plusDays(OrderConstants.INCOMING_DEADLINE_SHIFT_DAYS);
         } else if (type == OrderType.OUTGOING) {
-            return ZonedDateTime.now(clock.getClock()).plusDays(OUTGOING_DEADLINE_SHIFT_DAYS);
+            return ZonedDateTime.now(clock.getClock()).plusDays(OrderConstants.OUTGOING_DEADLINE_SHIFT_DAYS);
         }
 
         return null;
