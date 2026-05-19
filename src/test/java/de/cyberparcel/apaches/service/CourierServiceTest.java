@@ -58,15 +58,15 @@ class CourierServiceTest {
     @BeforeEach
     void setUp() {
         testApache = new Apache(
-            "apache-courier-test",
+            "tapco1",
             "Test Location",
             Accessibility.NONE,
             WorkingHoursModel.ROUND_THE_CLOCK,
             null,
             Arrays.asList(
-                new Locker("apache-courier-test", 0, 300, 400, 500, Accessibility.NONE, null),
-                new Locker("apache-courier-test", 1, 300, 400, 500, Accessibility.NONE, null),
-                new Locker("apache-courier-test", 2, 200, 300, 400, Accessibility.NONE, null)
+                new Locker("tapco1", 0, 300, 400, 500, Accessibility.NONE, null),
+                new Locker("tapco1", 1, 300, 400, 500, Accessibility.NONE, null),
+                new Locker("tapco1", 2, 200, 300, 400, Accessibility.NONE, null)
             )
         );
         apacheService.registerApache(testApache);
@@ -244,5 +244,71 @@ class CourierServiceTest {
         for (int i = 1; i <= 3; i++) {
             assertTrue(packageRepository.existsById("pkg-batch-" + i));
         }
+    }
+
+    @Test
+    @DisplayName("Should throw NotFoundException when apache ID is null in requestLockers")
+    void testRequestLockers_NullApacheId() {
+        // Given
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-null-test", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest request = new DeliveryRequest("order-null-apache", packages);
+
+        // When & Then
+        assertThrows(NotFoundException.class, () -> {
+            courierService.requestLockers(null, request);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw NullPointerException when delivery request is null")
+    void testRequestLockers_NullDeliveryRequest() {
+        // When & Then
+        assertThrows(NullPointerException.class, () -> {
+            courierService.requestLockers(testApache.id(), null);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw NotFoundException when apache ID is null in declareOrderDelivered")
+    void testDeclareOrderDelivered_NullApacheId() {
+        // Given
+        OrderRequest orderRequest = new OrderRequest("order-test");
+
+        // When & Then
+        assertThrows(NotFoundException.class, () -> {
+            courierService.declareOrderDelivered(null, orderRequest);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw NullPointerException when order request is null in declareOrderDelivered")
+    void testDeclareOrderDelivered_NullOrderRequest() {
+        // When & Then
+        assertThrows(NullPointerException.class, () -> {
+            courierService.declareOrderDelivered(testApache.id(), null);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw NotFoundException when apache ID is null in forceOpenLockers")
+    void testForceOpenLockers_NullApacheId() {
+        // Given
+        OrderRequest orderRequest = new OrderRequest("order-test");
+
+        // When & Then
+        assertThrows(NotFoundException.class, () -> {
+            courierService.forceOpenLockers(null, orderRequest);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw NullPointerException when order request is null in forceOpenLockers")
+    void testForceOpenLockers_NullOrderRequest() {
+        // When & Then
+        assertThrows(NullPointerException.class, () -> {
+            courierService.forceOpenLockers(testApache.id(), null);
+        });
     }
 }

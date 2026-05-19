@@ -46,7 +46,7 @@ public class IssueRepository {
                 issue.id(),
                 issue.apacheId(),
                 issue.description(),
-                issue.reportedAt());
+                issue.reportedAt() != null ? issue.reportedAt().toOffsetDateTime() : null);
 
         return issue.id();
     }
