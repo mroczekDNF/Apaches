@@ -1,0 +1,46 @@
+meta {
+  name: create_apache
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/v1/apaches
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+body:json {
+  {
+    "apache_id": "COU03",
+    "location": "Courier Test City",
+    "accessibility": "NONE",
+    "working_hours_model": "ROUND_THE_CLOCK",
+    "working_hours": [],
+    "lockers": [
+      {
+        "index": 1,
+        "dimensions": {
+          "height_mm": 500,
+          "width_mm": 400,
+          "depth_mm": 600
+        },
+        "accessibility": "NONE"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.apache_id: eq "COU03"
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

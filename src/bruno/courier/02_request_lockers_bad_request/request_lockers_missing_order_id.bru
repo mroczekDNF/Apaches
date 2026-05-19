@@ -1,0 +1,44 @@
+meta {
+  name: request_lockers_missing_order_id
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/c/apaches/COU02
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+body:json {
+  {
+    "packages": [
+      {
+        "dimensions": {
+          "height_mm": 400,
+          "width_mm": 300,
+          "depth_mm": 500
+        }
+      }
+    ]
+  }
+}
+
+tests {
+  test("returns 400 with error response", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(400);
+    expect(body).to.have.property("message");
+    expect(body.message).to.be.a("string");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,30 @@
+meta {
+  name: declare_order_delivered
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/v1/c/apaches/COU05
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+body:json {
+  {
+    "order_id": "ORDER-005"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
