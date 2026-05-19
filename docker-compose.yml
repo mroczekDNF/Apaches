@@ -7,6 +7,9 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=default
       - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/testdb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
     restart: unless-stopped
     depends_on:
       db:
@@ -20,13 +23,14 @@ services:
       POSTGRES_DB: testdb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
     ports:
       - "5432:5432"
     volumes:
       - team4_apaches_pgdata_test:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d testdb"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -40,20 +44,20 @@ services:
     depends_on:
       - db
 
-  # Run Java tests in Docker
-  test:
-    build:
-      context: .
-      dockerfile: Dockerfile.test
-    container_name: apaches_test
-    environment:
-      SPRING_PROFILES_ACTIVE: test
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - .:/workspace
-      - gradle_cache:/root/.gradle
+  # # Run Java tests in Docker
+  # test:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.test
+  #   container_name: apaches_test
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: test
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   volumes:
+  #     - .:/workspace
+  #     - gradle_cache:/root/.gradle
 
 volumes:
   team4_apaches_pgdata_test:
