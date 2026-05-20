@@ -2,6 +2,7 @@ package de.cyberparcel.apaches.repository;
 
 import java.beans.Transient;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import de.cyberparcel.apaches.entity.Accessibility;
 import de.cyberparcel.apaches.entity.Locker;
-import de.cyberparcel.apaches.entity.Package;   
+import de.cyberparcel.apaches.entity.Package;
 
 @Repository
 public class LockerRepository {
@@ -61,6 +62,28 @@ public class LockerRepository {
                 """;
 
         jdbcTemplate.update(updateLockerSql, packageId, apacheId, lockerIndex);
+    }
+
+    /**
+     * Updates package IDs for multiple lockers in a batch operation.
+     *
+     * @param apacheId the Apache ID
+     * @param lockerIndices array of locker indices
+     * @param packageIds array of package IDs corresponding to each locker
+     */
+    public void updatePackageIds(String apacheId, int[] lockerIndices, String[] packageIds) {
+        logger.info("Batch updating {} lockers with Apache ID: {}", lockerIndices.length, apacheId);
+        String updateLockerSql = """
+                UPDATE lockers
+                SET package_id = ?
+                WHERE apache_id = ? AND indx = ?
+                """;
+
+        List<Object[]> batchArgs = IntStream.range(0, packageIds.length)
+            .mapToObj(i -> new Object[]{packageIds[i], apacheId, lockerIndices[i]})
+            .toList();
+        
+        jdbcTemplate.batchUpdate(updateLockerSql, batchArgs);
     }
 
     public List<Locker> getLockersForOrder(String apacheId, String orderId) {

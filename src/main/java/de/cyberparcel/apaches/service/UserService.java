@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.cyberparcel.apaches.config.OrderConstants;
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.entity.Order;
@@ -23,8 +24,6 @@ import de.cyberparcel.apaches.entity.Package;
 
 @Service
 public class UserService {
-    private static final int INCOMING_DEADLINE_SHIFT_DAYS = 7;
-    private static final int OUTGOING_DEADLINE_SHIFT_DAYS = 7;
 
     private static final Logger logger = LoggerFactory.getLogger(UserService.class);
     private final ApacheService apacheService;
@@ -51,9 +50,9 @@ public class UserService {
      */
     public ZonedDateTime decideDeadline(OrderType type) {
         if (type == OrderType.INCOMING) {
-            return ZonedDateTime.now(clock.getClock()).plusDays(INCOMING_DEADLINE_SHIFT_DAYS);
+            return ZonedDateTime.now(clock.getClock()).plusDays(OrderConstants.INCOMING_DEADLINE_SHIFT_DAYS);
         } else if (type == OrderType.OUTGOING) {
-            return ZonedDateTime.now(clock.getClock()).plusDays(OUTGOING_DEADLINE_SHIFT_DAYS);
+            return ZonedDateTime.now(clock.getClock()).plusDays(OrderConstants.OUTGOING_DEADLINE_SHIFT_DAYS);
         }
 
         return null;
@@ -109,17 +108,19 @@ public class UserService {
         orderService.addOrder(clr.orderId(), type, deadline, secretCode);
 
         logger.info("Adding packages {} to the database for order {}", clr.packageId(), clr.orderId());
-        for (int i = 0; i < clr.count(); i++) {
-            packageService.addPackage(new Package(clr.packageId()[i], clr.orderId()));
-        }
+        List<Package> packagesToAdd = IntStream.range(0, clr.count())
+            .mapToObj(i -> new Package(clr.packageId()[i], clr.orderId()))
+            .toList();
+        packageService.addPackages(packagesToAdd);
 
         logger.info("Assigning packages {} to lockers {} for order {} in apache {}", clr.packageId(),
                 IntStream.range(0, clr.count())
                         .mapToObj(i -> lockers[i].index()).toArray(),
                 clr.orderId(), apacheId);
-        for (int i = 0; i < clr.count(); i++) {
-            lockerService.updatePackageId(apacheId, lockers[i].index(), clr.packageId()[i]);
-        }
+        int[] lockerIndices = IntStream.range(0, clr.count())
+            .map(i -> lockers[i].index())
+            .toArray();
+        lockerService.updatePackageIds(apacheId, lockerIndices, clr.packageId());
 
         return new LockersReservation(deadline, clr.count(), clr.packageId(),
                 IntStream.range(0, clr.count()).map(i -> lockers[i].index()).toArray());

@@ -54,6 +54,10 @@ public class OrderService {
         orderRepository.updateStatus(orderId, status);
     }
 
+    public void setOrderDeadline(String orderId, ZonedDateTime deadline) {
+        orderRepository.updateDeadline(orderId, deadline);
+    }
+
     public void deleteOrder(String orderId) {
         orderRepository.deleteById(orderId);
     }
