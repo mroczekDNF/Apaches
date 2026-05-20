@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @DisplayName("PackageService Tests")
-@ActiveProfiles("test")
 @Transactional
 class PackageServiceTest {
 

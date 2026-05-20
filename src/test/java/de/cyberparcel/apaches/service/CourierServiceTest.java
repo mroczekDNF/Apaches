@@ -34,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @DisplayName("CourierService Tests")
-@ActiveProfiles("test")
 @Transactional
 class CourierServiceTest {
 

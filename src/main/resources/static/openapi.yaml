@@ -6,7 +6,7 @@
 openapi: 3.0.3
 info:
   title: CyberParcel Apache API
-  version: 0.4.1
+  version: 0.5.0
   description: API for managing Apaches.
 
 servers:
@@ -92,6 +92,27 @@ paths:
                   $ref: "#/components/schemas/IssueResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+
+  /v1/stats:
+    get:
+      summary: Get business statistics.
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Date to fetch statistics for (YYYY-MM-DD format). If not provided, returns today's statistics.
+          schema:
+            type: string
+            format: date
+            example: "2026-05-20"
+      security: []
+      responses:
+        "200":
+          description: OK - Returns daily business statistics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatisticsResponse"
 
   # ==== Courier ====
   /v1/c/apaches/{id}/package-delivery:
@@ -786,3 +807,48 @@ components:
           type: string
           format: time
           example: "22:00:00Z"
+
+    StatisticsResponse:
+      type: object
+      required:
+        [
+          totalOrders,
+          completedOrders,
+          completionRate,
+          availableLockers,
+          totalLockers,
+          lockerAvailability,
+          totalPackages,
+          pendingPackages,
+          returnedPackages,
+        ]
+      properties:
+        totalOrders:
+          type: integer
+          description: Total number of orders
+        completedOrders:
+          type: integer
+          description: Number of completed orders
+        completionRate:
+          type: number
+          format: double
+          description: Percentage of completed orders
+        availableLockers:
+          type: integer
+          description: Number of available (empty) lockers
+        totalLockers:
+          type: integer
+          description: Total number of lockers
+        lockerAvailability:
+          type: number
+          format: double
+          description: Percentage of available lockers
+        totalPackages:
+          type: integer
+          description: Total number of packages
+        pendingPackages:
+          type: integer
+          description: Number of packages not yet received
+        returnedPackages:
+          type: integer
+          description: Number of packages that have been returned

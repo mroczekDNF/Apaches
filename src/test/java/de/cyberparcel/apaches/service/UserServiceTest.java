@@ -28,7 +28,6 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@ActiveProfiles("test")
 @DisplayName("UserService Tests")
 @Transactional
 class UserServiceTest {
