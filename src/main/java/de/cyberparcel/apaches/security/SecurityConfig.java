@@ -28,6 +28,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/actuator", "/actuator/**").permitAll()
+                .requestMatchers("/internal/**").permitAll()
                 .requestMatchers("/v1/apaches/reports")
                     .hasAnyAuthority(LOGISTICS_MANAGER, APACHE_MANAGER)
                 .requestMatchers("/v1/apaches/**", "/v1/apaches")
