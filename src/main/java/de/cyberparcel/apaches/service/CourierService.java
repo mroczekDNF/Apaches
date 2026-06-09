@@ -39,11 +39,12 @@ public class CourierService {
     private final OrderService orderService;
     private final PackageService packageService;
     private final UserService userService;
+    private final ServiceNotification serviceNotification;
 
     public CourierService(LockerService lockerService, ApacheService apacheService,
                          IssueRepository issueRepository, ClockService clockService,
                          OrderService orderService, PackageService packageService,
-                         UserService userService) {
+                         UserService userService, ServiceNotification serviceNotification) {
         this.lockerService = lockerService;
         this.apacheService = apacheService;
         this.issueRepository = issueRepository;
@@ -51,6 +52,7 @@ public class CourierService {
         this.orderService = orderService;
         this.packageService = packageService;
         this.userService = userService;
+        this.serviceNotification = serviceNotification;
     }
 
     @Transactional
@@ -146,9 +148,15 @@ public class CourierService {
         
         orderService.setOrderDeadline(orderRequest.orderId(), deadline);
         orderService.setOrderStatus(orderRequest.orderId(), OrderStatus.WAITING_IN_APACHE);
-        
+
         logger.info("Order {} declared as delivered with deadline {}", orderRequest.orderId(), deadline);
-        
+
+        try {
+            serviceNotification.notifyParcelReady(id, orderRequest.orderId());
+        } catch (RuntimeException ex) {
+            logger.error("Failed to send PARCEL_READY for order {}", orderRequest.orderId(), ex);
+        }
+
         return new OrderDeadlinesResponse(deadline);
     }
 
