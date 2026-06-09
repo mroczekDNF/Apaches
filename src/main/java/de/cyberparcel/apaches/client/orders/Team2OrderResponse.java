@@ -13,6 +13,8 @@ public record Team2OrderResponse(
     String id,
     String senderId,
     String receiverId,
+    String sourceApachId,
+    String destApachId,
     String status,
     Instant createdAt,
     Instant updatedAt,

@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record Team2PackageResponse(
     String id,
-    Double weightKg,
-    String status
+    Integer weightGrams,
+    String description
 ) {
 }
