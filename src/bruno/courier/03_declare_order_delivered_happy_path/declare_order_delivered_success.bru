@@ -1,0 +1,36 @@
+meta {
+  name: declare_order_delivered_success
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/v1/c/apaches/COU03
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+body:json {
+  {
+    "order_id": "ORDER-003"
+  }
+}
+
+tests {
+  test("returns 200 with order deadlines", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(200);
+    expect(body).to.have.property("deadline");
+    expect(body.deadline).to.be.a("string");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

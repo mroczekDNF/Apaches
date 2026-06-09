@@ -19,9 +19,11 @@ import de.cyberparcel.apaches.entity.WorkingHoursModel;
 public class ApacheRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private final LockerRepository lockerRepository;
 
-    public ApacheRepository(JdbcTemplate jdbcTemplate) {
+    public ApacheRepository(JdbcTemplate jdbcTemplate, LockerRepository lockerRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.lockerRepository = lockerRepository;
     }
 
     /**
@@ -31,7 +33,6 @@ public class ApacheRepository {
      *               hours
      * @return the ID of the saved Apache
      */
-    @Transactional
     public String save(Apache apache) {
         // Insert Apache
         String insertApacheSql = """
@@ -65,36 +66,81 @@ public class ApacheRepository {
 
         // Insert lockers
         if (apache.lockers() != null && !apache.lockers().isEmpty()) {
-            String insertLockersSql = """
-                    INSERT INTO lockers (apache_id, indx, width_mm, height_mm, depth_mm, accessibility, package_id)
-                    VALUES (?, ?, ?, ?, ?, ?, NULL)
-                    """;
-
-            for (Locker locker : apache.lockers()) {
-                jdbcTemplate.update(
-                        insertLockersSql,
-                        apache.id(),
-                        locker.index(),
-                        locker.widthMm(),
-                        locker.heightMm(),
-                        locker.depthMm(),
-                        locker.accessibility().name());
-            }
+            lockerRepository.save(apache.lockers());
         }
 
         return apache.id();
     }
 
     /**
-     * Delete Apache with the given ID
-     * 
+     * Delete Apache with the given ID along with all related data
+     *
      * @param apacheId Apache ID to delete
      */
-    public void deleteById(String apacheId) {
+    @Transactional
+public void deleteById(String apacheId) {
+    List<String> packagesInLockers = jdbcTemplate.queryForList("""
+        SELECT DISTINCT package_id
+        FROM lockers
+        WHERE apache_id = ? AND package_id IS NOT NULL
+        """, String.class, apacheId);
+
+    if (packagesInLockers.isEmpty()) {
+        // Jeśli nie ma pakietów, usuwamy szafki i resztę danych przypisanych do Apache
         jdbcTemplate.update("DELETE FROM lockers WHERE apache_id = ?", apacheId);
-        jdbcTemplate.update("DELETE FROM working_days WHERE apache_id = ?", apacheId);
-        jdbcTemplate.update("DELETE FROM apaches WHERE id = ?", apacheId);
+        deleteApacheCoreAndDirectRelations(apacheId);
+        return;
     }
+
+    String placeholdersForLockers = String.join(",", java.util.Collections.nCopies(packagesInLockers.size(), "?"));
+    List<String> orderIds = jdbcTemplate.queryForList("""
+        SELECT DISTINCT order_id
+        FROM packages
+        WHERE id IN (""" + placeholdersForLockers + ")",
+        String.class,
+        packagesInLockers.toArray());
+
+    String placeholdersForOrders = String.join(",", java.util.Collections.nCopies(orderIds.size(), "?"));
+    List<String> allRelatedPackageIds = jdbcTemplate.queryForList("""
+        SELECT id
+        FROM packages
+        WHERE order_id IN (""" + placeholdersForOrders + ")",
+        String.class,
+        orderIds.toArray());
+
+    String placeholdersForAllPackages = String.join(",", java.util.Collections.nCopies(allRelatedPackageIds.size(), "?"));
+    
+    // 1. Odpinamy pakiety
+    jdbcTemplate.update("""
+        UPDATE lockers 
+        SET package_id = NULL 
+        WHERE package_id IN (""" + placeholdersForAllPackages + ")", 
+        allRelatedPackageIds.toArray());
+
+    // 2. Usuwamy szafki
+    jdbcTemplate.update("DELETE FROM lockers WHERE apache_id = ?", apacheId);
+
+    // 3. Usuwamy pakiety
+    jdbcTemplate.update("""
+        DELETE FROM packages 
+        WHERE id IN (""" + placeholdersForAllPackages + ")", 
+        allRelatedPackageIds.toArray());
+
+    // 4. Usuwamy zamówienia
+    jdbcTemplate.update("""
+        DELETE FROM orders 
+        WHERE id IN (""" + placeholdersForOrders + ")", 
+        orderIds.toArray());
+
+    // 5. Usuwamy czysty rekord Apache i jego bezpośrednie relacje
+    deleteApacheCoreAndDirectRelations(apacheId);
+}
+
+private void deleteApacheCoreAndDirectRelations(String apacheId) {
+    jdbcTemplate.update("DELETE FROM working_days WHERE apache_id = ?", apacheId);
+    jdbcTemplate.update("DELETE FROM apache_issues WHERE apache_id = ?", apacheId);
+    jdbcTemplate.update("DELETE FROM apaches WHERE id = ?", apacheId);
+}
 
     /**
      * Check if Apache with given ID already exists

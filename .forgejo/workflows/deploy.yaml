@@ -54,12 +54,15 @@ jobs:
       - name: Wait for PostgreSQL
         run: |
           timeout 60s bash -c 'until pg_isready -h postgres -p 5432 -U postgres; do
-            echo "Waiting for PostgreSQL...";
-            sleep 2;
+            echo "Waiting for PostgreSQL..."
+            sleep 2
           done'
 
       - name: Warm up Gradle and Compile
         run: ./gradlew classes --no-daemon
+
+      - name: Run Java Unit & Integration Tests
+        run: SPRING_PROFILES_ACTIVE=test ./gradlew test --no-daemon -i
 
       - name: Start backend locally
         run: |
@@ -69,10 +72,10 @@ jobs:
 
       - name: Wait for backend readiness
         run: |
-          timeout 60s bash -c 'until curl -s http://localhost:8080/actuator/health | grep "UP"; do
-            echo "Waiting for app...";
-            if [ -f app_logs.txt ]; then cat app_logs.txt; fi;
-            sleep 5;
+          timeout 120s bash -c 'until curl -s http://localhost:8080/actuator/health | grep "UP"; do
+            echo "Waiting for app..."
+            if [ -f app_logs.txt ]; then cat app_logs.txt; fi
+            sleep 5
           done'
 
       - name: Run Bruno tests
@@ -103,13 +106,23 @@ jobs:
       - name: Build Production JAR
         run: ./gradlew bootJar --no-daemon
 
-      - name: Login to Forgejo Registry
-        run: echo "${{secrets.REGISTRY_TOKEN}}" | docker login forgejo.cyber-parcel.de -u ${{ github.actor }} --password-stdin
+      - name: Set up Docker Buildx
+        uses: https://github.com/docker/setup-buildx-action@v3
 
-      - name: Build and Push Image
+      - name: Login to Forgejo Registry
         run: |
-          docker build -t forgejo.cyber-parcel.de/${{ github.repository }}:latest .
-          docker push forgejo.cyber-parcel.de/${{ github.repository }}:latest
+          echo "${{ secrets.REGISTRY_TOKEN }}" | \
+          docker login forgejo.cyber-parcel.de \
+            -u ${{ github.actor }} \
+            --password-stdin
+
+      - name: Build and Push Multi-Arch Image
+        uses: https://github.com/docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: forgejo.cyber-parcel.de/${{ github.repository }}:latest
+          platforms: linux/amd64,linux/arm64
 
       - name: Deploy via SSH
         shell: bash
@@ -120,5 +133,8 @@ jobs:
           mkdir -p ~/.ssh
           echo "$SSH_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
+
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/id_rsa deployer@$SSH_HOST "bash /usr/local/bin/bespidys-deployer.sh cp-team4"
+
+          ssh -i ~/.ssh/id_rsa deployer@$SSH_HOST \
+            "bash /usr/local/bin/bespidys-deployer.sh cp-team4"

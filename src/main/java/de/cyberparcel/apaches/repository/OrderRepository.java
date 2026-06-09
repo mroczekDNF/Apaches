@@ -1,6 +1,7 @@
 package de.cyberparcel.apaches.repository;
 
 import java.sql.Timestamp;
+import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 
 import org.slf4j.Logger;
@@ -25,24 +26,26 @@ public class OrderRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @Transactional
     public void save(Order order) {
         logger.info("Saving order {}to the database", order);
         jdbcTemplate.update(
-                "INSERT INTO orders (id, type, status, pickup_deadline) VALUES (?, ?, ?, ?)",
-                order.id(), order.type().name(), order.status().name(), 
-                Timestamp.from(order.pickupDeadline().toInstant()));
+                "INSERT INTO orders (id, type, status, deadline, secret_code) VALUES (?, ?, ?, ?, ?)",
+                order.id(), order.type().name(), order.status().name(),
+                order.deadline() != null ? order.deadline().toOffsetDateTime() : null, order.secretCode());
     }
 
     // Written with LLM assistance
     public Order findById(String orderId) {
         return jdbcTemplate.queryForObject(
-                "SELECT id, type, status, pickup_deadline FROM orders WHERE id = ?",
+                "SELECT id, type, status, deadline, secret_code FROM orders WHERE id = ?",
                 (rs, rowNum) -> new Order(
                         rs.getString("id"),
                         OrderType.valueOf(rs.getString("type")),
                         OrderStatus.valueOf(rs.getString("status")),
-                        ZonedDateTime.parse(rs.getString("pickup_deadline"))),
+                        rs.getString("deadline") != null
+                                ? rs.getObject("deadline", OffsetDateTime.class).toZonedDateTime()
+                                : null,
+                        rs.getString("secret_code")),
                 orderId);
     }
 
@@ -53,5 +56,26 @@ public class OrderRepository {
                 Integer.class,
                 orderId);
         return count != null && count > 0;
+    }
+
+    public void updateStatus(String orderId, OrderStatus status) {
+        logger.info("Updating status of order with id {} to {}", orderId, status);
+        jdbcTemplate.update(
+                "UPDATE orders SET status = ? WHERE id = ?",
+                status.name(), orderId);
+    }
+    
+    public void updateDeadline(String orderId, ZonedDateTime deadline) {
+        logger.info("Updating deadline of order with id {} to {}", orderId, deadline);
+        jdbcTemplate.update(
+                "UPDATE orders SET deadline = ? WHERE id = ?",
+                deadline != null ? deadline.toOffsetDateTime() : null, orderId);
+    }
+    
+    public void deleteById(String orderId) {
+        logger.info("Deleting order with id {} from the database", orderId);
+        jdbcTemplate.update(
+                "DELETE FROM orders WHERE id = ?",
+                orderId);
     }
 }

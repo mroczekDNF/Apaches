@@ -1,0 +1,53 @@
+meta {
+  name: request_lockers_success
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/c/apaches/COU01
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+body:json {
+  {
+    "order_id": "ORDER-001",
+    "packages": [
+      {
+        "package_id": "PKG-001",
+        "dimensions": {
+          "height_mm": 400,
+          "width_mm": 300,
+          "depth_mm": 500
+        }
+      }
+    ]
+  }
+}
+
+tests {
+  test("returns 200 with locker assignments", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(200);
+    expect(body).to.be.an("array");
+    expect(body.length).to.be.greaterThan(0);
+    
+    body.forEach(locker => {
+      expect(locker).to.have.property("locker_index");
+      expect(locker).to.have.property("package_id");
+      expect(locker.locker_index).to.be.a("number");
+      expect(locker.package_id).to.be.a("string");
+    });
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

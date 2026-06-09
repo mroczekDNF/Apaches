@@ -1,16 +1,25 @@
 package de.cyberparcel.apaches.service;
 
 import java.util.List;
+import java.util.concurrent.locks.Lock;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.exceptions.ConflictException;
+import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
+import de.cyberparcel.apaches.repository.LockerRepository;
 
 @Service
 public class LockerService {
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(LockerService.class);
+    private final LockerRepository lockerRepository;
+
+    public LockerService(LockerRepository lockerRepository) {
+        this.lockerRepository = lockerRepository;
+    }
 
     /**
      * Reserves lockers for the given order. The lockers are reserved in the order
@@ -67,5 +76,25 @@ public class LockerService {
             }
         }
         return lockers;
+    }
+
+    public void updatePackageId(String apacheId, int lockerIndex, String packageId) {
+        logger.info("Updating locker with Apache ID: {} and index: {} to set package ID: {}", apacheId, lockerIndex, packageId);
+        lockerRepository.updatePackageId(apacheId, lockerIndex, packageId);
+    }
+
+    public void updatePackageIds(String apacheId, int[] lockerIndices, String[] packageIds) {
+        logger.info("Batch updating {} lockers with Apache ID: {}", lockerIndices.length, apacheId);
+        lockerRepository.updatePackageIds(apacheId, lockerIndices, packageIds);
+    }
+
+    public List<Locker> getLockersForOrder(String apacheId, String orderId) {
+        logger.info("Getting lockers for order {} in apache {}", orderId, apacheId);
+        return lockerRepository.getLockersForOrder(apacheId, orderId);
+    }
+
+    public void openLockers(List<Locker> lockers) {
+        logger.info("Opening lockers: {}", lockers);
+        // TODO: send a request to the apache controller to open the lockers. or smth else idrk.
     }
 }
