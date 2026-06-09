@@ -1,0 +1,17 @@
+FROM eclipse-temurin:25-jdk
+
+WORKDIR /workspace
+
+# Copy gradle wrapper and build files
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+
+# Make gradlew executable
+RUN chmod +x gradlew
+
+# Copy source code
+COPY src src
+
+# Run tests
+CMD ["./gradlew", "test", "--no-daemon", "-i"]

@@ -1,0 +1,40 @@
+meta {
+  name: request_lockers
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/c/apaches/COU03
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{brunoAllRolesToken}}
+}
+
+body:json {
+  {
+    "order_id": "ORDER-003",
+    "packages": [
+      {
+        "package_id": "PKG-003",
+        "dimensions": {
+          "height_mm": 400,
+          "width_mm": 300,
+          "depth_mm": 500
+        }
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

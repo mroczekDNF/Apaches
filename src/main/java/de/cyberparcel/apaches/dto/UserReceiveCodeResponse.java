@@ -6,6 +6,6 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record UserReceiveCodeResponse(
     SecretCodeDto code,
-    OrderDeadlinesResponse deadlines
+    OrderDeadlinesResponse deadline
 ) {
 }

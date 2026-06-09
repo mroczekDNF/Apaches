@@ -1,0 +1,32 @@
+meta {
+  name: report_issue_success
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/c/apaches/COU06/reports
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{brunoAllRolesToken}}
+}
+
+body:json {
+  {
+    "description": "Locker door is stuck and won't open properly"
+  }
+}
+
+tests {
+  test("returns 200 with no content", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

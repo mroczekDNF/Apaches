@@ -1,0 +1,43 @@
+meta {
+  name: force_open_lockers_success
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/v1/c/apaches/COU05/lockers
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{brunoAllRolesToken}}
+}
+
+body:json {
+  {
+    "order_id": "ORDER-005"
+  }
+}
+
+tests {
+  test("returns 200 with locker assignments", function() {
+    const body = res.getBody();
+
+    expect(res.status).to.equal(200);
+    expect(body).to.be.an("array");
+    expect(body.length).to.be.greaterThan(0);
+    
+    body.forEach(locker => {
+      expect(locker).to.have.property("locker_index");
+      expect(locker).to.have.property("package_id");
+      expect(locker.locker_index).to.be.a("number");
+      expect(locker.package_id).to.be.a("string");
+    });
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

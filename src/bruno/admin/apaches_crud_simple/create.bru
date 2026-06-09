@@ -7,7 +7,12 @@ meta {
 post {
   url: {{baseUrl}}/v1/apaches
   body: json
-  auth: inherit
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{brunoAllRolesToken}}
+
 }
 
 body:json {

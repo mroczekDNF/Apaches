@@ -7,7 +7,12 @@ meta {
 delete {
   url: {{baseUrl}}/v1/apaches/test1
   body: none
-  auth: inherit
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{brunoAllRolesToken}}
+
 }
 
 assert {

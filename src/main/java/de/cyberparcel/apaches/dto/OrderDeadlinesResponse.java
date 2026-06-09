@@ -7,6 +7,6 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record OrderDeadlinesResponse(
-    ZonedDateTime pickupDeadline
+    ZonedDateTime deadline
 ) {
 }
