@@ -34,6 +34,8 @@ build
 # Ignore Kotlin plugin data
 .kotlin
 .env
+.bruno-all.token
+.bruno-none.token
 
 # Other
 bin

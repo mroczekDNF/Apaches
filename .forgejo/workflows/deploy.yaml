@@ -76,9 +76,19 @@ jobs:
           done'
 
       - name: Run Bruno tests
+        env:
+          USER_ALL_ROLES_NAME: ${{ secrets.USER_ALL_ROLES_NAME }}
+          USER_ALL_ROLES_PASSWORD: ${{ secrets.USER_ALL_ROLES_PASSWORD }}
+          USER_NO_ROLES_NAME: ${{ secrets.USER_NO_ROLES_NAME }}
+          USER_NO_ROLES_PASSWORD: ${{ secrets.USER_NO_ROLES_PASSWORD }}
         run: |
+          chmod +x scripts/fetch-bruno-tokens.sh
+          # shellcheck disable=SC1091
+          source scripts/fetch-bruno-tokens.sh
           cd src/bruno
-          bru run --env test --bail
+          bru run --env test --bail \
+            --env-var "brunoAllRolesToken=${BRUNO_ALL_ROLES_TOKEN}" \
+            --env-var "brunoNoRolesToken=${BRUNO_NO_ROLES_TOKEN}"
 
       - name: Debug App Logs on Failure
         if: failure()
