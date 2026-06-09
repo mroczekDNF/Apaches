@@ -79,6 +79,7 @@ jobs:
           done'
 
       - name: Run Bruno tests
+        shell: bash
         env:
           USER_ALL_ROLES_NAME: ${{ secrets.USER_ALL_ROLES_NAME }}
           USER_ALL_ROLES_PASSWORD: ${{ secrets.USER_ALL_ROLES_PASSWORD }}
