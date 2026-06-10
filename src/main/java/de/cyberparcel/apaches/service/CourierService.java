@@ -32,6 +32,7 @@ import de.cyberparcel.apaches.repository.IssueRepository;
 @Service
 public class CourierService {
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(CourierService.class);
+    private static final String PARCEL_RETURN_REASON_NOT_COLLECTED = "NOT_COLLECTED";
     private final LockerService lockerService;
     private final ApacheService apacheService;
     private final IssueRepository issueRepository;
@@ -108,15 +109,35 @@ public class CourierService {
     }
     
 
+    @Transactional
     public List<LockerAssignmentResponse> forceOpenLockers(String id, OrderRequest orderRequest) {
         logger.info("Force opening lockers for apache {} and order {}", id, orderRequest.orderId());
-        
+
+        apacheService.findById(id);
+
+        if (!orderService.orderExists(orderRequest.orderId())) {
+            throw new NotFoundException("Order with id " + orderRequest.orderId() + " does not exist");
+        }
+
         List<Locker> lockers = lockerService.getLockersForOrder(id, orderRequest.orderId());
-        
+
         if (lockers == null || lockers.isEmpty()) {
             throw new NotFoundException("No lockers found for order " + orderRequest.orderId() + " in apache " + id);
         }
-        
+
+        Order order = orderService.getOrder(orderRequest.orderId());
+        if (order.type() == OrderType.INCOMING && order.status() == OrderStatus.WAITING_IN_APACHE) {
+            orderService.setOrderStatus(orderRequest.orderId(), OrderStatus.WAITING_TO_BE_RETURNED_TO_SENDER);
+            logger.info("Marking incoming order {} as waiting to be returned to sender", orderRequest.orderId());
+
+            try {
+                serviceNotification.notifyParcelReturned(
+                        id, orderRequest.orderId(), PARCEL_RETURN_REASON_NOT_COLLECTED);
+            } catch (RuntimeException ex) {
+                logger.error("Failed to send PARCEL_RETURNED for order {}", orderRequest.orderId(), ex);
+            }
+        }
+
         lockerService.openLockers(lockers);
 
         return lockers.stream()
