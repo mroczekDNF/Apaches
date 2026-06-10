@@ -6,7 +6,7 @@
 openapi: 3.0.3
 info:
   title: CyberParcel Apache API
-  version: 0.5.0
+  version: 0.5.1
   description: API for managing Apaches.
 
 servers:
@@ -105,7 +105,6 @@ paths:
             type: string
             format: date
             example: "2026-05-20"
-      security: []
       responses:
         "200":
           description: OK - Returns daily business statistics.
