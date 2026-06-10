@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +32,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @DisplayName("CourierService Tests")
@@ -39,6 +43,9 @@ class CourierServiceTest {
 
     @Autowired
     private CourierService courierService;
+
+    @MockBean
+    private ServiceNotification serviceNotification;
 
     @Autowired
     private ApacheService apacheService;
@@ -210,6 +217,26 @@ class CourierServiceTest {
         assertNotNull(assignments);
         assertEquals(1, assignments.size());
         assertEquals("pkg-force-open", assignments.get(0).packageId());
+        verify(serviceNotification, never()).notifyParcelReturned(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("Should mark uncollected incoming order for return and notify on force open")
+    void testForceOpenLockers_UncollectedIncomingOrder() {
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-return", new DimensionsDto(100, 150, 200))
+        );
+        String orderId = "order-return-notify";
+        courierService.requestLockers(testApache.id(), new DeliveryRequest(orderId, packages));
+        courierService.declareOrderDelivered(testApache.id(), new OrderRequest(orderId));
+
+        List<LockerAssignmentResponse> assignments = courierService.forceOpenLockers(
+                testApache.id(), new OrderRequest(orderId));
+
+        assertEquals(1, assignments.size());
+        Order order = orderRepository.findById(orderId);
+        assertEquals(OrderStatus.WAITING_TO_BE_RETURNED_TO_SENDER, order.status());
+        verify(serviceNotification).notifyParcelReturned(testApache.id(), orderId, "NOT_COLLECTED");
     }
 
     @Test

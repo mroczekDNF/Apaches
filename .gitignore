@@ -36,6 +36,8 @@ build
 .env
 .bruno-all.token
 .bruno-none.token
+.mikola.token
+tmp-*.json
 
 # Other
 bin
