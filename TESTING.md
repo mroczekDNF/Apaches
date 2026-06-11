@@ -38,8 +38,7 @@ docker compose up -d db
 docker compose run --build --rm test
 ```
 
-Local `./gradlew test` uses profile `test` and connects to `localhost:5432` — start `db` first.
-CI sets `TEST_DB_HOST=postgres`; Docker Compose test service sets `TEST_DB_HOST=db`.
+Profile `test` connects to PostgreSQL host `postgres` (CI / Forgejo Actions). For local Docker tests, `docker compose run` overrides the URL to host `db`.
 
 ### Test Properties
 
