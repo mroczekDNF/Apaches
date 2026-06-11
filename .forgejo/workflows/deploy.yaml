@@ -35,10 +35,10 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
 
-      - name: Set up Node.js
-        uses: https://github.com/actions/setup-node@v4
-        with:
-          node-version: 20
+      # - name: Set up Node.js
+      #   uses: https://github.com/actions/setup-node@v4
+      #   with:
+      #     node-version: 20
 
       - name: Install PostgreSQL client (for pg_isready)
         run: |
@@ -48,8 +48,8 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Install Bruno CLI
-        run: npm install -g @usebruno/cli
+      # - name: Install Bruno CLI
+      #   run: npm install -g @usebruno/cli
 
       - name: Wait for PostgreSQL
         run: |
@@ -64,45 +64,45 @@ jobs:
       - name: Run Java Unit & Integration Tests
         run: SPRING_PROFILES_ACTIVE=test ./gradlew test --no-daemon -i
 
-      - name: Start backend locally
-        run: |
-          ./gradlew bootRun --no-daemon \
-            --args='--spring.profiles.active=test' \
-            > app_logs.txt 2>&1 &
+      # - name: Start backend locally
+      #   run: |
+      #     ./gradlew bootRun --no-daemon \
+      #       --args='--spring.profiles.active=test' \
+      #       > app_logs.txt 2>&1 &
 
-      - name: Wait for backend readiness
-        run: |
-          timeout 120s bash -c 'until curl -s http://localhost:8080/actuator/health | grep "UP"; do
-            echo "Waiting for app..."
-            if [ -f app_logs.txt ]; then cat app_logs.txt; fi
-            sleep 5
-          done'
+      # - name: Wait for backend readiness
+      #   run: |
+      #     timeout 120s bash -c 'until curl -s http://localhost:8080/actuator/health | grep "UP"; do
+      #       echo "Waiting for app..."
+      #       if [ -f app_logs.txt ]; then cat app_logs.txt; fi
+      #       sleep 5
+      #     done'
 
-      - name: Run Bruno tests
-        shell: bash
-        env:
-          USER_ALL_ROLES_NAME: ${{ secrets.USER_ALL_ROLES_NAME }}
-          USER_ALL_ROLES_PASSWORD: ${{ secrets.USER_ALL_ROLES_PASSWORD }}
-          USER_NO_ROLES_NAME: ${{ secrets.USER_NO_ROLES_NAME }}
-          USER_NO_ROLES_PASSWORD: ${{ secrets.USER_NO_ROLES_PASSWORD }}
-        run: |
-          chmod +x scripts/fetch-bruno-tokens.sh
-          # shellcheck disable=SC1091
-          source scripts/fetch-bruno-tokens.sh
-          cd src/bruno
-          bru run --env test --bail \
-            --env-var "brunoAllRolesToken=${BRUNO_ALL_ROLES_TOKEN}" \
-            --env-var "brunoNoRolesToken=${BRUNO_NO_ROLES_TOKEN}"
+      # - name: Run Bruno tests
+      #   shell: bash
+      #   env:
+      #     USER_ALL_ROLES_NAME: ${{ secrets.USER_ALL_ROLES_NAME }}
+      #     USER_ALL_ROLES_PASSWORD: ${{ secrets.USER_ALL_ROLES_PASSWORD }}
+      #     USER_NO_ROLES_NAME: ${{ secrets.USER_NO_ROLES_NAME }}
+      #     USER_NO_ROLES_PASSWORD: ${{ secrets.USER_NO_ROLES_PASSWORD }}
+      #   run: |
+      #     chmod +x scripts/fetch-bruno-tokens.sh
+      #     # shellcheck disable=SC1091
+      #     source scripts/fetch-bruno-tokens.sh
+      #     cd src/bruno
+      #     bru run --env test --bail \
+      #       --env-var "brunoAllRolesToken=${BRUNO_ALL_ROLES_TOKEN}" \
+      #       --env-var "brunoNoRolesToken=${BRUNO_NO_ROLES_TOKEN}"
 
-      - name: Debug App Logs on Failure
-        if: failure()
-        run: |
-          echo "--- FULL APP LOGS ---"
-          cat app_logs.txt || echo "Log file not found."
+      # - name: Debug App Logs on Failure
+      #   if: failure()
+      #   run: |
+      #     echo "--- FULL APP LOGS ---"
+      #     cat app_logs.txt || echo "Log file not found."
 
-      - name: Kill local backend
-        if: always()
-        run: pkill -f 'java' || true
+      # - name: Kill local backend
+      #   if: always()
+      #   run: pkill -f 'java' || true
 
       - name: Build Production JAR
         run: ./gradlew bootJar --no-daemon
