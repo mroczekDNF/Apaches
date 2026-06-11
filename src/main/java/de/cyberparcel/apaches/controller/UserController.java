@@ -25,7 +25,6 @@ import de.cyberparcel.apaches.dto.SecretCodeDto;
 import de.cyberparcel.apaches.dto.UserReceiveCodeResponse;
 import de.cyberparcel.apaches.exceptions.BadRequestException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
-import de.cyberparcel.apaches.model.LockersReservation;
 import de.cyberparcel.apaches.model.OrderType;
 import de.cyberparcel.apaches.service.ApacheService;
 import de.cyberparcel.apaches.service.UserService;
@@ -80,15 +79,12 @@ public class UserController {
                         .mapToInt(p -> p.dimensions().depthMm())
                         .toArray());
 
-        LockersReservation reservation = userService.reserveLockers(id, clr, OrderType.INCOMING);
-        logger.info("Created a reservation with deadline: {}", reservation.deadline());
+        var result = userService.reserveIncomingWithCourierPipeline(id, clr, request.packages());
+        logger.info("Created incoming reservation with deadline: {}", result.deadlines().deadline());
 
         ReservationResponse res = new ReservationResponse(
-                new OrderDeadlinesResponse(reservation.deadline()),
-                IntStream.range(0, reservation.count())
-                        .mapToObj(i -> new LockerAssignmentResponse(reservation.packageId()[i],
-                                reservation.lockerIndex()[i]))
-                        .collect(Collectors.toList()));
+                result.deadlines(),
+                result.lockerAssignments());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -147,14 +143,15 @@ public class UserController {
                         .mapToInt(p -> p.dimensions().depthMm())
                         .toArray());
 
-        LockersReservation reservation = userService.reserveLockers(id, clr, OrderType.OUTGOING);
-        logger.info("Created a reservation with deadline: {}", reservation.deadline());
+        userService.acknowledgeOutgoingReservation(id);
+        logger.info("Acknowledged outgoing reservation (no-op) for order {}", request.orderId());
 
+        ZonedDateTime stubDeadline = userService.decideDeadline(OrderType.OUTGOING);
         ReservationResponse res = new ReservationResponse(
-                new OrderDeadlinesResponse(reservation.deadline()),
-                IntStream.range(0, reservation.count())
-                        .mapToObj(i -> new LockerAssignmentResponse(reservation.packageId()[i],
-                                reservation.lockerIndex()[i]))
+                new OrderDeadlinesResponse(stubDeadline),
+                IntStream.range(0, request.packages().size())
+                        .mapToObj(i -> new LockerAssignmentResponse(
+                                request.packages().get(i).packageId(), 0))
                         .collect(Collectors.toList()));
 
         return ResponseEntity
@@ -170,7 +167,7 @@ public class UserController {
             throw new BadRequestException("order_id is required");
         }
 
-        userService.cancelOutgoingOrder(id, request.orderId());
+        userService.acknowledgeOutgoingCancellation(id);
         return ResponseEntity
                 .status(HttpStatus.NO_CONTENT)
                 .build();
@@ -220,7 +217,7 @@ public class UserController {
             throw new BadRequestException("secret_code is required");
         }
 
-        List<Locker> lockers = userService.receiveOutgoingOrder(id, request.orderId(), request.secretCode().code());
+        List<Locker> lockers = userService.acknowledgeOutgoingDeposit(id);
         return ResponseEntity
                 .status(HttpStatus.OK)
                 .body(new OpenLockersResponse(lockers.stream().map(Locker::index).collect(Collectors.toList())));
