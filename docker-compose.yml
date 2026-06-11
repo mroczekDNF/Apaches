@@ -53,7 +53,7 @@ services:
     container_name: apaches_test
     environment:
       SPRING_PROFILES_ACTIVE: test
-      TEST_DB_HOST: db
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/testdb
     depends_on:
       db:
         condition: service_healthy
