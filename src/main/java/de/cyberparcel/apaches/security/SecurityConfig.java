@@ -30,6 +30,7 @@ public class SecurityConfig {
                         .requestMatchers("/scalar.html", "/swagger-ui.html", "/swagger-ui/**", "/openapi.yaml")
                         .permitAll()
                         .requestMatchers("/actuator", "/actuator/**").permitAll()
+                        .requestMatchers("/v1/stats", "/v1/stats/requests").hasAnyAuthority(APACHE_MANAGER)
                         .requestMatchers("/v1/apaches/reports")
                         .hasAnyAuthority(LOGISTICS_MANAGER, APACHE_MANAGER)
                         .requestMatchers(HttpMethod.GET, "/v1/apaches").permitAll()

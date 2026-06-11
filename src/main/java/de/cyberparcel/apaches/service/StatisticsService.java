@@ -2,15 +2,21 @@ package de.cyberparcel.apaches.service;
 
 import java.math.BigDecimal;
 import java.sql.Date;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import de.cyberparcel.apaches.model.Statistics;
+import de.cyberparcel.apaches.model.HourlyRequestStatistics;
 
 @Service
 public class StatisticsService {
@@ -50,6 +56,63 @@ public class StatisticsService {
         );
         
         return stats;
+    }
+
+    public void incrementSuccessfulRequests() {
+        logger.debug("Incrementing successful requests count for current hour");
+        LocalDateTime currentHour = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+        
+        jdbcTemplate.update(
+            """
+            INSERT INTO hourly_request_statistics (snapshot_timestamp, successful_requests, failed_requests)
+            VALUES (?, 1, 0)
+            ON CONFLICT (snapshot_timestamp) 
+            DO UPDATE SET successful_requests = hourly_request_statistics.successful_requests + 1
+            """,
+            Timestamp.valueOf(currentHour)
+        );
+    }
+
+    public void incrementFailedRequests() {
+        logger.debug("Incrementing failed requests count for current hour");
+        LocalDateTime currentHour = LocalDateTime.now().truncatedTo(ChronoUnit.HOURS);
+        
+        jdbcTemplate.update(
+            """
+            INSERT INTO hourly_request_statistics (snapshot_timestamp, successful_requests, failed_requests)
+            VALUES (?, 0, 1)
+            ON CONFLICT (snapshot_timestamp) 
+            DO UPDATE SET failed_requests = hourly_request_statistics.failed_requests + 1
+            """,
+            Timestamp.valueOf(currentHour)
+        );
+    }
+
+    public Optional<HourlyRequestStatistics> getHourlyRequestStatistics(LocalDateTime dateTime) {
+        logger.info("Fetching hourly request statistics for timestamp: {}", dateTime);
+        LocalDateTime targetHour = dateTime.truncatedTo(ChronoUnit.HOURS);
+
+        try {
+            HourlyRequestStatistics stats = jdbcTemplate.queryForObject(
+                """
+                SELECT snapshot_timestamp, successful_requests, failed_requests, total_requests, success_rate 
+                FROM hourly_request_statistics 
+                WHERE snapshot_timestamp = ?
+                """,
+                (rs, rowNum) -> new HourlyRequestStatistics(
+                    rs.getTimestamp("snapshot_timestamp").toLocalDateTime(),
+                    rs.getLong("successful_requests"),
+                    rs.getLong("failed_requests"),
+                    rs.getLong("total_requests"),
+                    rs.getDouble("success_rate")
+                ),
+                Timestamp.valueOf(targetHour)
+            );
+            return Optional.ofNullable(stats);
+        } catch (EmptyResultDataAccessException e) {
+            logger.info("No hourly request statistics found for timestamp: {}", targetHour);
+            return Optional.empty();
+        }
     }
 
     @Scheduled(cron = "0 0 1 * * *")

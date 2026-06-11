@@ -112,6 +112,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StatisticsResponse"
+  
+  /v1/stats/requests:
+    get:
+      summary: Get hourly request metrics.
+      parameters:
+        - name: timestamp
+          in: query
+          required: true
+          description: Hourly timestamp to fetch metrics for (ISO-8601 date-time format).
+          schema:
+            type: string
+            format: date-time
+            example: "2026-06-11T17:00:00"
+      responses:
+        "200":
+          description: OK - Returns request statistics for the specified hour.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HourlyRequestStatisticsResponse"
+        "404":
+          description: Not Found - No statistics found for the specified hour.
 
   # ==== Courier ====
   /v1/c/apaches/{id}/package-delivery:
@@ -851,3 +873,38 @@ components:
         returnedPackages:
           type: integer
           description: Number of packages that have been returned
+  
+    HourlyRequestStatisticsResponse:
+      type: object
+      required:
+        - snapshotTimestamp
+        - successfulRequests
+        - failedRequests
+        - totalRequests
+        - successRate
+      properties:
+        snapshotTimestamp:
+          type: string
+          format: date-time
+          description: The specific hour for which the metrics were captured.
+          example: "2026-06-11T17:00:00Z"
+        successfulRequests:
+          type: integer
+          format: int64
+          description: Total number of successful requests processed during this hour.
+          example: 1245
+        failedRequests:
+          type: integer
+          format: int64
+          description: Total number of failed requests recorded during this hour.
+          example: 12
+        totalRequests:
+          type: integer
+          format: int64
+          description: The aggregated sum of successful and failed requests.
+          example: 1257
+        successRate:
+          type: number
+          format: float
+          description: The percentage of successful requests relative to total requests.
+          example: 99.05
