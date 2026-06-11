@@ -23,6 +23,7 @@ import de.cyberparcel.apaches.entity.OrderStatus;
 import de.cyberparcel.apaches.entity.WorkingHoursModel;
 import de.cyberparcel.apaches.exceptions.ConflictException;
 import de.cyberparcel.apaches.exceptions.NotFoundException;
+import de.cyberparcel.apaches.model.CreateLockersReservation;
 import de.cyberparcel.apaches.model.OrderType;
 import de.cyberparcel.apaches.repository.ApacheRepository;
 import de.cyberparcel.apaches.repository.OrderRepository;
@@ -43,6 +44,9 @@ class CourierServiceTest {
 
     @Autowired
     private CourierService courierService;
+
+    @Autowired
+    private UserService userService;
 
     @MockBean
     private ServiceNotification serviceNotification;
@@ -78,8 +82,27 @@ class CourierServiceTest {
         apacheService.registerApache(testApache);
     }
 
+    private void createIncomingReservation(String orderId, String... packageIds) {
+        int n = packageIds.length;
+        int[] width = new int[n];
+        int[] height = new int[n];
+        int[] depth = new int[n];
+        Arrays.fill(width, 100);
+        Arrays.fill(height, 150);
+        Arrays.fill(depth, 200);
+
+        CreateLockersReservation clr = new CreateLockersReservation(
+                n,
+                orderId,
+                packageIds,
+                width,
+                height,
+                depth);
+        userService.reserveLockers(testApache.id(), clr, OrderType.INCOMING);
+    }
+
     @Test
-    @DisplayName("Should request lockers and create incoming order with batch operations")
+    @DisplayName("Should open lockers for an existing incoming reservation")
     void testRequestLockers_BatchOperations() {
         // Given
         List<PackageRequest> packages = Arrays.asList(
@@ -88,6 +111,7 @@ class CourierServiceTest {
             new PackageRequest("pkg-3", new DimensionsDto(100, 150, 200))
         );
         DeliveryRequest request = new DeliveryRequest("order-batch-1", packages);
+        createIncomingReservation("order-batch-1", "pkg-1", "pkg-2", "pkg-3");
 
         // When
         List<LockerAssignmentResponse> assignments = courierService.requestLockers(testApache.id(), request);
@@ -111,17 +135,34 @@ class CourierServiceTest {
     }
 
     @Test
-    @DisplayName("Should throw ConflictException when order already exists")
-    void testRequestLockers_OrderAlreadyExists() {
-        // Given
+    @DisplayName("Should throw NotFoundException when incoming reservation does not exist")
+    void testRequestLockers_OrderNotFound() {
         List<PackageRequest> packages = Arrays.asList(
             new PackageRequest("pkg-1", new DimensionsDto(100, 150, 200))
         );
-        DeliveryRequest request = new DeliveryRequest("order-duplicate", packages);
-        
-        courierService.requestLockers(testApache.id(), request);
+        DeliveryRequest request = new DeliveryRequest("order-missing", packages);
 
-        // When & Then
+        assertThrows(NotFoundException.class, () -> {
+            courierService.requestLockers(testApache.id(), request);
+        });
+    }
+
+    @Test
+    @DisplayName("Should throw ConflictException when order is not incoming")
+    void testRequestLockers_NotIncomingOrder() {
+        orderRepository.save(new Order(
+            "order-outgoing-courier",
+            OrderType.OUTGOING,
+            OrderStatus.GOING_TO_APACHE,
+            null,
+            "123456"
+        ));
+
+        List<PackageRequest> packages = Arrays.asList(
+            new PackageRequest("pkg-1", new DimensionsDto(100, 150, 200))
+        );
+        DeliveryRequest request = new DeliveryRequest("order-outgoing-courier", packages);
+
         assertThrows(ConflictException.class, () -> {
             courierService.requestLockers(testApache.id(), request);
         });
@@ -135,6 +176,7 @@ class CourierServiceTest {
             new PackageRequest("pkg-delivered", new DimensionsDto(100, 150, 200))
         );
         DeliveryRequest deliveryRequest = new DeliveryRequest("order-delivered", packages);
+        createIncomingReservation("order-delivered", "pkg-delivered");
         courierService.requestLockers(testApache.id(), deliveryRequest);
 
         // When
@@ -187,6 +229,7 @@ class CourierServiceTest {
             new PackageRequest("pkg-wrong-status", new DimensionsDto(100, 150, 200))
         );
         DeliveryRequest deliveryRequest = new DeliveryRequest("order-wrong-status", packages);
+        createIncomingReservation("order-wrong-status", "pkg-wrong-status");
         courierService.requestLockers(testApache.id(), deliveryRequest);
         
         // Declare it delivered once
@@ -207,6 +250,7 @@ class CourierServiceTest {
             new PackageRequest("pkg-force-open", new DimensionsDto(100, 150, 200))
         );
         DeliveryRequest deliveryRequest = new DeliveryRequest("order-force-open", packages);
+        createIncomingReservation("order-force-open", "pkg-force-open");
         courierService.requestLockers(testApache.id(), deliveryRequest);
 
         // When
@@ -227,6 +271,7 @@ class CourierServiceTest {
             new PackageRequest("pkg-return", new DimensionsDto(100, 150, 200))
         );
         String orderId = "order-return-notify";
+        createIncomingReservation(orderId, "pkg-return");
         courierService.requestLockers(testApache.id(), new DeliveryRequest(orderId, packages));
         courierService.declareOrderDelivered(testApache.id(), new OrderRequest(orderId));
 
@@ -259,6 +304,7 @@ class CourierServiceTest {
             new PackageRequest("pkg-batch-3", new DimensionsDto(100, 150, 200))
         );
         DeliveryRequest request = new DeliveryRequest("order-multi-batch", packages);
+        createIncomingReservation("order-multi-batch", "pkg-batch-1", "pkg-batch-2", "pkg-batch-3");
 
         // When
         List<LockerAssignmentResponse> assignments = courierService.requestLockers(testApache.id(), request);

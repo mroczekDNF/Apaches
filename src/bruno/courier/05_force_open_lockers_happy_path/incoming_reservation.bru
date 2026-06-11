@@ -1,0 +1,40 @@
+meta {
+  name: incoming_reservation
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/v1/u/apaches/COU05/incoming-reservations
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{brunoAllRolesToken}}
+}
+
+body:json {
+  {
+    "order_id": "ORDER-005",
+    "packages": [
+      {
+        "package_id": "PKG-005",
+        "dimensions": {
+          "height_mm": 400,
+          "width_mm": 300,
+          "depth_mm": 500
+        }
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
