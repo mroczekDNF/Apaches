@@ -20,6 +20,7 @@ public class ServiceNotification {
 
     private static final Logger logger = LoggerFactory.getLogger(ServiceNotification.class);
     private static final DateTimeFormatter ISO_INSTANT = DateTimeFormatter.ISO_INSTANT;
+    private static final long TEAM2_SYNC_DELAY_MS = 500;
 
     private final Team2OrderService team2OrderService;
     private final Team6EventService team6EventService;
@@ -38,7 +39,7 @@ public class ServiceNotification {
     }
 
     public void notifyParcelReady(String apacheId, String orderId) {
-        Team2OrderResponse team2Order = team2OrderService.getOrder(orderId);
+        Team2OrderResponse team2Order = fetchTeam2Order(orderId);
         validateDestApach(apacheId, team2Order);
 
         Order localOrder = orderService.getOrder(orderId);
@@ -62,7 +63,7 @@ public class ServiceNotification {
      * Ready to call from return / expiry flows once implemented.
      */
     public void notifyParcelReturned(String apacheId, String orderId, String reason) {
-        Team2OrderResponse team2Order = team2OrderService.getOrder(orderId);
+        Team2OrderResponse team2Order = fetchTeam2Order(orderId);
         validateDestApach(apacheId, team2Order);
 
         Order localOrder = orderService.getOrder(orderId);
@@ -75,6 +76,16 @@ public class ServiceNotification {
 
         team6EventService.sendParcelReturned(team2Order.receiverId(), team2Order.id(), payload);
         logger.info("Sent PARCEL_RETURNED for order {} to user {}", team2Order.id(), team2Order.receiverId());
+    }
+
+    private Team2OrderResponse fetchTeam2Order(String orderId) {
+        try {
+            Thread.sleep(TEAM2_SYNC_DELAY_MS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for team2 order sync", ex);
+        }
+        return team2OrderService.getOrder(orderId);
     }
 
     private void validateDestApach(String apacheId, Team2OrderResponse team2Order) {
