@@ -120,11 +120,11 @@ paths:
         - name: timestamp
           in: query
           required: true
-          description: Hourly timestamp to fetch metrics for (ISO-8601 date-time format).
+          description: Hourly timestamp with explicit timezone offset or trailing Z indicator.
           schema:
             type: string
             format: date-time
-            example: "2026-06-11T17:00:00"
+            example: "2026-06-11T17:00:00+02:00"
       responses:
         "200":
           description: OK - Returns request statistics for the specified hour.
