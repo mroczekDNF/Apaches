@@ -46,20 +46,17 @@ services:
     depends_on:
       - db
 
-  # # Run Java tests in Docker
-  # test:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile.test
-  #   container_name: apaches_test
-  #   environment:
-  #     SPRING_PROFILES_ACTIVE: test
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
-  #   volumes:
-  #     - .:/workspace
-  #     - gradle_cache:/root/.gradle
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: apaches_test
+    environment:
+      SPRING_PROFILES_ACTIVE: test
+      TEST_DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   team4_apaches_pgdata_test:

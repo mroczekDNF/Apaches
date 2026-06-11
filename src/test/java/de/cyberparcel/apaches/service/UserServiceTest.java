@@ -10,13 +10,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.cyberparcel.apaches.dto.DimensionsDto;
+import de.cyberparcel.apaches.dto.PackageRequest;
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Accessibility;
 import de.cyberparcel.apaches.entity.Locker;
+import de.cyberparcel.apaches.entity.OrderStatus;
 import de.cyberparcel.apaches.entity.WorkingHoursModel;
 import de.cyberparcel.apaches.exceptions.ConflictException;
 import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
+import de.cyberparcel.apaches.model.IncomingReservationResult;
 import de.cyberparcel.apaches.model.LockersReservation;
 import de.cyberparcel.apaches.model.OrderType;
 import de.cyberparcel.apaches.repository.ApacheRepository;
@@ -28,6 +32,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @DisplayName("UserService Tests")
 @Transactional
 class UserServiceTest {
@@ -91,6 +96,37 @@ class UserServiceTest {
             assertEquals(1, result.count());
             assertNull(result.deadline()); // INCOMING has no deadline
         });
+    }
+
+    @Test
+    @DisplayName("Should run courier pipeline after incoming reservation")
+    void testReserveIncomingWithCourierPipeline() {
+        CreateLockersReservation request = new CreateLockersReservation(
+            1,
+            "order-incoming-pipeline",
+            new String[]{"pkg-pipeline"},
+            new int[]{100},
+            new int[]{100},
+            new int[]{100}
+        );
+        var packages = java.util.List.of(
+            new PackageRequest("pkg-pipeline", new DimensionsDto(100, 100, 100)));
+
+        IncomingReservationResult result = userService.reserveIncomingWithCourierPipeline(
+            testApache.id(), request, packages);
+
+        assertNotNull(result.deadlines().deadline());
+        assertEquals(1, result.lockerAssignments().size());
+        assertEquals(OrderStatus.WAITING_IN_APACHE,
+            orderRepository.findById("order-incoming-pipeline").status());
+    }
+
+    @Test
+    @DisplayName("Outgoing acknowledgement endpoints are no-ops")
+    void testOutgoingAcknowledgementsAreNoOps() {
+        assertDoesNotThrow(() -> userService.acknowledgeOutgoingReservation(testApache.id()));
+        assertDoesNotThrow(() -> userService.acknowledgeOutgoingCancellation(testApache.id()));
+        assertTrue(userService.acknowledgeOutgoingDeposit(testApache.id()).isEmpty());
     }
 
     @Test

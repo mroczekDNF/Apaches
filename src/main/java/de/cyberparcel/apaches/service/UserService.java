@@ -1,7 +1,7 @@
 package de.cyberparcel.apaches.service;
 
-import java.time.Clock;
 import java.time.ZonedDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -11,6 +11,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.cyberparcel.apaches.config.OrderConstants;
+import de.cyberparcel.apaches.dto.DeliveryRequest;
+import de.cyberparcel.apaches.dto.LockerAssignmentResponse;
+import de.cyberparcel.apaches.dto.OrderDeadlinesResponse;
+import de.cyberparcel.apaches.dto.OrderRequest;
+import de.cyberparcel.apaches.dto.PackageRequest;
 import de.cyberparcel.apaches.entity.Apache;
 import de.cyberparcel.apaches.entity.Locker;
 import de.cyberparcel.apaches.entity.Order;
@@ -18,6 +23,7 @@ import de.cyberparcel.apaches.entity.OrderStatus;
 import de.cyberparcel.apaches.exceptions.ConflictException;
 import de.cyberparcel.apaches.exceptions.NotFoundException;
 import de.cyberparcel.apaches.model.CreateLockersReservation;
+import de.cyberparcel.apaches.model.IncomingReservationResult;
 import de.cyberparcel.apaches.model.LockersReservation;
 import de.cyberparcel.apaches.model.OrderType;
 import de.cyberparcel.apaches.entity.Package;
@@ -30,15 +36,16 @@ public class UserService {
     private final OrderService orderService;
     private final LockerService lockerService;
     private final PackageService packageService;
+    private final CourierService courierService;
     private final ClockService clock;
 
     public UserService(ApacheService apacheService, OrderService orderService, LockerService lockerService,
-            PackageService packageService,
-            ClockService clock) {
+            PackageService packageService, CourierService courierService, ClockService clock) {
         this.apacheService = apacheService;
         this.orderService = orderService;
         this.lockerService = lockerService;
         this.packageService = packageService;
+        this.courierService = courierService;
         this.clock = clock;
     }
 
@@ -124,6 +131,40 @@ public class UserService {
 
         return new LockersReservation(deadline, clr.count(), clr.packageId(),
                 IntStream.range(0, clr.count()).map(i -> lockers[i].index()).toArray());
+    }
+
+    /**
+     * Reserves lockers for an incoming order and runs the courier delivery pipeline
+     * internally (open lockers + declare delivered), so the order reaches
+     * WAITING_IN_APACHE without a separate courier API call.
+     */
+    @Transactional
+    public IncomingReservationResult reserveIncomingWithCourierPipeline(String apacheId,
+            CreateLockersReservation clr, List<PackageRequest> packages) {
+        LockersReservation reservation = reserveLockers(apacheId, clr, OrderType.INCOMING);
+
+        DeliveryRequest deliveryRequest = new DeliveryRequest(clr.orderId(), packages);
+        List<LockerAssignmentResponse> lockerAssignments = courierService.requestLockers(apacheId, deliveryRequest);
+        OrderDeadlinesResponse deadlines = courierService.declareOrderDelivered(apacheId,
+                new OrderRequest(clr.orderId()));
+
+        return new IncomingReservationResult(reservation, deadlines, lockerAssignments);
+    }
+
+    /** Outgoing reservation is a no-op; only verifies the apache exists. */
+    public void acknowledgeOutgoingReservation(String apacheId) {
+        apacheService.findById(apacheId);
+    }
+
+    /** Outgoing cancellation is a no-op; only verifies the apache exists. */
+    public void acknowledgeOutgoingCancellation(String apacheId) {
+        apacheService.findById(apacheId);
+    }
+
+    /** Outgoing deposit is a no-op; only verifies the apache exists. */
+    public List<Locker> acknowledgeOutgoingDeposit(String apacheId) {
+        apacheService.findById(apacheId);
+        return Collections.emptyList();
     }
 
     /**

@@ -13,5 +13,6 @@ RUN chmod +x gradlew
 # Copy source code
 COPY src src
 
-# Run tests
-CMD ["./gradlew", "test", "--no-daemon", "-i"]
+ENV SPRING_PROFILES_ACTIVE=test
+
+CMD ["./gradlew", "test", "--no-daemon"]

@@ -32,19 +32,14 @@ Tests are located in `src/test/java/de/cyberparcel/apaches/` organized by layer:
 
 ```bash
 # Start PostgreSQL (required for tests)
-docker-compose up -d db
+docker compose up -d db
 
-# Run tests using Docker Compose
-docker-compose run --rm test
-
-# Or build and run the test image manually
-docker build -f Dockerfile.test -t apaches:test .
-docker run --rm --network apaches_default \
-  -e SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/testdb \
-  -e SPRING_DATASOURCE_USERNAME=postgres \
-  -e SPRING_DATASOURCE_PASSWORD=postgres \
-  apaches:test
+# Run all Java tests (rebuild image after code changes)
+docker compose run --build --rm test
 ```
+
+Local `./gradlew test` uses profile `test` and connects to `localhost:5432` — start `db` first.
+CI sets `TEST_DB_HOST=postgres`; Docker Compose test service sets `TEST_DB_HOST=db`.
 
 ### Test Properties
 

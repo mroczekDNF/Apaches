@@ -46,8 +46,8 @@ java {
 
 
 tasks.named<Test>("test") {
-    // Use JUnit Platform for unit tests.
     useJUnitPlatform()
+    systemProperty("spring.profiles.active", "test")
 }
 
 tasks.named<Jar>("jar") {

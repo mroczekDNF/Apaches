@@ -38,6 +38,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @DisplayName("CourierService Tests")
 @Transactional
 class CourierServiceTest {

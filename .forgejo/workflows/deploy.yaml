@@ -62,7 +62,7 @@ jobs:
         run: ./gradlew classes --no-daemon
 
       - name: Run Java Unit & Integration Tests
-        run: SPRING_PROFILES_ACTIVE=test ./gradlew test --no-daemon -i
+        run: TEST_DB_HOST=postgres SPRING_PROFILES_ACTIVE=test ./gradlew test --no-daemon -i
 
       - name: Start backend locally
         run: |
