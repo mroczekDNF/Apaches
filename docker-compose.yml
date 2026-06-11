@@ -10,8 +10,8 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/testdb
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
-      - CLIENT_SERVICE_ID=${CLIENT_SERVICE_ID}
-      - CLIENT_SERVICE_SECRET=${CLIENT_SERVICE_SECRET}
+      - RT_CLIENT_SERVICE_ID=${RT_CLIENT_SERVICE_ID}
+      - RT_CLIENT_SERVICE_SECRET=${RT_CLIENT_SERVICE_SECRET}
     restart: unless-stopped
     depends_on:
       db:
