@@ -191,16 +191,16 @@ function Assert-ClientServiceConfigured {
         exit 1
     }
 
-    $hasId = @($lines | Where-Object { $_ -match "^RT_CLIENT_SERVICE_ID=.+$" }).Count -gt 0
-    $hasSecret = @($lines | Where-Object { $_ -match "^RT_CLIENT_SERVICE_SECRET=.+$" }).Count -gt 0
+    $hasId = @($lines | Where-Object { $_ -match "^CLIENT_SERVICE_ID=.+$" }).Count -gt 0
+    $hasSecret = @($lines | Where-Object { $_ -match "^CLIENT_SERVICE_SECRET=.+$" }).Count -gt 0
     if ($hasId -and $hasSecret) {
-        Write-Pass "RT_CLIENT_SERVICE_ID/SECRET skonfigurowane w kontenerze"
+        Write-Pass "CLIENT_SERVICE_ID/SECRET skonfigurowane w kontenerze"
         return
     }
 
-    Write-Fail "Brak RT_CLIENT_SERVICE_ID lub RT_CLIENT_SERVICE_SECRET w kontenerze $containerName"
-    Write-Host "  `$env:RT_CLIENT_SERVICE_ID = 'team4-service'" -ForegroundColor Yellow
-    Write-Host "  `$env:RT_CLIENT_SERVICE_SECRET = '<secret>'" -ForegroundColor Yellow
+    Write-Fail "Brak CLIENT_SERVICE_ID lub CLIENT_SERVICE_SECRET w kontenerze $containerName"
+    Write-Host "  `$env:CLIENT_SERVICE_ID = 'team4-service'" -ForegroundColor Yellow
+    Write-Host "  `$env:CLIENT_SERVICE_SECRET = '<secret>'" -ForegroundColor Yellow
     Write-Host "  docker compose up -d --build" -ForegroundColor Yellow
     exit 1
 }
